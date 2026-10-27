@@ -14,15 +14,15 @@
 
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Konfigurasi Pengingat & Fonnte</h5>
+                <h5 class="mb-0">Konfigurasi Pengingat & WhatsApp API</h5>
             </div>
             <div class="card-body">
                 <form action="{{ route('admin.pengaturan.store') }}" method="POST">
                     @csrf
                     
                     <div class="mb-3">
-                        <label class="form-label" for="fonnte_token">Token API Fonnte</label>
-                        <input type="text" class="form-control" id="fonnte_token" name="fonnte_token" value="{{ old('fonnte_token', $setting->fonnte_token) }}" placeholder="Masukkan token fonnte.com" />
+                        <label class="form-label" for="whatsapp_api_token">Token WhatsApp API (api.co.id)</label>
+                        <input type="text" class="form-control" id="whatsapp_api_token" name="whatsapp_api_token" value="{{ old('whatsapp_api_token', $setting->whatsapp_api_token) }}" placeholder="Masukkan token api.co.id" />
                         <div class="form-text">
                             Token ini digunakan untuk mengirim pesan WhatsApp otomatis ke pelanggan.
                         </div>

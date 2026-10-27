@@ -14,8 +14,8 @@ class SettingController extends Controller
         $setting = Setting::first() ?? new Setting();
         
         // Jika setting baru dibuat di memori dan belum ada tokennya, coba ambil dari env
-        if (!$setting->exists && empty($setting->fonnte_token)) {
-            $setting->fonnte_token = env('FONNTE_TOKEN');
+        if (!$setting->exists && empty($setting->whatsapp_api_token)) {
+            $setting->whatsapp_api_token = env('WA_API_TOKEN');
         }
 
         return view('admin.settings.index', compact('setting'));
@@ -24,7 +24,7 @@ class SettingController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'fonnte_token' => 'nullable|string',
+            'whatsapp_api_token' => 'nullable|string',
             'auto_reminder' => 'nullable|boolean',
             'reminder_days_before' => 'nullable|integer|min:0',
         ]);
@@ -35,7 +35,7 @@ class SettingController extends Controller
             $setting = new Setting();
         }
 
-        $setting->fonnte_token = $request->fonnte_token;
+        $setting->whatsapp_api_token = $request->whatsapp_api_token;
         $setting->auto_reminder = $request->has('auto_reminder') ? true : false;
         $setting->reminder_days_before = $request->reminder_days_before ?? 0;
         

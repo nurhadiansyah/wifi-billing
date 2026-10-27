@@ -9,5 +9,9 @@ class Setting extends Model
 {
     use HasFactory;
     
-    protected $fillable = ['fonnte_token', 'auto_reminder', 'reminder_days_before'];
+    protected $fillable = [
+        'whatsapp_api_token',
+        'auto_reminder',
+        'reminder_days_before',
+    ];
 }

@@ -163,6 +163,13 @@
                                 <div data-i18n="Teknisi">Data Teknisi</div>
                             </a>
                         </li>
+                        <!-- Menu Berita Acara -->
+                        <li class="menu-item {{ request()->routeIs('berita-acara.*') ? 'active' : '' }}">
+                            <a href="{{ route('berita-acara.index') }}" class="menu-link" target="_blank">
+                                <i class="menu-icon tf-icons bx bx-file"></i>
+                                <div data-i18n="Berita Acara">Berita Acara</div>
+                            </a>
+                        </li>
                         <!-- Menu Pengaturan -->
                         <li class="menu-item {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">
                             <a href="{{ route('admin.pengaturan.index') }}" class="menu-link">

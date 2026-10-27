@@ -147,4 +147,19 @@ Route::post('/cek-tagihan', [App\Http\Controllers\PublicPaymentController::class
 Route::get('/cek-tagihan', function() { return redirect('/'); })->name('public.check-bill.get');
 
 Route::get('/pay/{invoice_number}', [App\Http\Controllers\PublicPaymentController::class, 'checkout'])->name('public.payment.checkout');
-Route::post('/pay/{invoice_number}', [App\Http\Controllers\PublicPaymentController::class, 'store'])->name('public.payment.store');
+Route::post('/pay/{invoice_number}', [App\Http\Controllers\PublicPaymentController::class, 'store'])->name('public.payment.store');
+
+// ==========================================
+// RUTE BERITA ACARA DIGITAL & PDF
+// ==========================================
+use App\Http\Controllers\BeritaAcaraController;
+
+Route::get('/beritaacara', [BeritaAcaraController::class, 'index'])->name('berita-acara.index');
+Route::get('/berita-acara', function() {
+    return redirect()->route('berita-acara.index');
+});
+Route::post('/beritaacara/generate', [BeritaAcaraController::class, 'generate'])->name('berita-acara.generate');
+Route::get('/beritaacara/{id}/download', [BeritaAcaraController::class, 'downloadRecord'])->name('berita-acara.download');
+Route::get('/beritaacara/{id}/preview', [BeritaAcaraController::class, 'previewRecord'])->name('berita-acara.preview');
+Route::delete('/beritaacara/{id}', [BeritaAcaraController::class, 'destroy'])->name('berita-acara.destroy');
+
