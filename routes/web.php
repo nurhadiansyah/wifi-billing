@@ -94,6 +94,7 @@ Route::middleware(['auth', 'role:admin,viewer'])->prefix('admin')->name('admin.'
     // Rute Pengaturan Sistem
     Route::get('/pengaturan', [App\Http\Controllers\Admin\SettingController::class, 'index'])->name('pengaturan.index');
     Route::post('/pengaturan', [App\Http\Controllers\Admin\SettingController::class, 'store'])->name('pengaturan.store');
+    Route::post('/pengaturan/test-wa', [App\Http\Controllers\Admin\SettingController::class, 'testWa'])->name('pengaturan.testWa');
 
 });
 
@@ -134,8 +135,10 @@ Route::middleware(['auth'])->group(function () {
 
     });
 
-// Callback Webhook Tripay (Taruh di luar grup auth)
+// Callback Webhook Tripay & Meta WhatsApp Cloud API (Di luar grup auth)
 Route::post('/tripay/callback', [App\Http\Controllers\Client\PaymentController::class, 'callback']);
+Route::get('/whatsapp/webhook', [App\Http\Controllers\WhatsAppWebhookController::class, 'verify'])->name('whatsapp.webhook.verify');
+Route::post('/whatsapp/webhook', [App\Http\Controllers\WhatsAppWebhookController::class, 'handle'])->name('whatsapp.webhook.handle');
 
 // ==========================================
 // RUTE PEMBAYARAN PUBLIK (TANPA LOGIN)

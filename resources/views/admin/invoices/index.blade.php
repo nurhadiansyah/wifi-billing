@@ -26,7 +26,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h5 class="mb-0">Daftar Tagihan Bulanan</h5>
             <div class="d-flex gap-2 flex-wrap">
-                <form action="{{ route('admin.tagihan.waBulk') }}" method="POST" class="m-0" onsubmit="return confirm('Yakin ingin mengirim pesan WhatsApp ke SEMUA pelanggan yang belum lunas? Pastikan token Whatbizz valid.');">
+                <form action="{{ route('admin.tagihan.waBulk') }}" method="POST" class="m-0" onsubmit="return confirm('Yakin ingin mengirim pengingat WhatsApp ke semua pelanggan yang belum lunas? Pastikan kredensial Meta WhatsApp Cloud API di Pengaturan sudah aktif.');">
                     @csrf
                     <button type="submit" class="btn btn-info">
                         <i class='bx bxl-whatsapp me-1'></i> Broadcast WA

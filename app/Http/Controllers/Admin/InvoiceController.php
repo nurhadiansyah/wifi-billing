@@ -3,26 +3,26 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Invoice;
-use App\Models\User;
 use App\Models\Package;
-use Illuminate\Support\Facades\Http;
+use App\Models\User;
+use App\Services\WhatsAppService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class InvoiceController extends Controller
 {
-    // Menampilkan daftar tagihan
     public function index(Request $request)
     {
         $query = Invoice::with('user')->latest();
 
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('invoice_number', 'LIKE', "%{$search}%")
-                  ->orWhereHas('user', function($userQuery) use ($search) {
-                      $userQuery->where('name', 'LIKE', "%{$search}%");
-                  });
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'LIKE', "%{$search}%");
+                    });
             });
         }
 
@@ -33,7 +33,7 @@ class InvoiceController extends Controller
         $invoices = $query->paginate(10);
         $customers = User::where('role', 'client')->get();
         $packages = Package::all();
-        
+
         return view('admin.invoices.index', compact('invoices', 'customers', 'packages'));
     }
 
@@ -45,7 +45,7 @@ class InvoiceController extends Controller
         ]);
 
         $user = User::with('package')->findOrFail($request->user_id);
-        
+
         if (!$user->package) {
             return redirect()->back()->with('error', 'Pelanggan belum memiliki paket WiFi.');
         }
@@ -60,10 +60,9 @@ class InvoiceController extends Controller
             'status' => 'unpaid',
         ]);
 
-        return redirect()->route('admin.tagihan.index')->with('success', 'Tagihan berhasil dibuat!');
+        return redirect()->route('admin.tagihan.index')->with('success', 'Tagihan berhasil dibuat.');
     }
 
-    // Memperbarui tagihan (Edit)
     public function update(Request $request, $id)
     {
         $request->validate([
@@ -73,24 +72,22 @@ class InvoiceController extends Controller
         ]);
 
         $invoice = Invoice::findOrFail($id);
-        
+
         $invoice->update([
             'amount' => $request->amount,
             'due_date' => $request->due_date,
             'status' => $request->status,
         ]);
 
-        return redirect()->route('admin.tagihan.index')->with('success', 'Data tagihan berhasil diperbarui!');
+        return redirect()->route('admin.tagihan.index')->with('success', 'Data tagihan berhasil diperbarui.');
     }
 
-    // FITUR CERDAS: Generate Tagihan Massal Berdasarkan Paket Masing-Masing Pelanggan
     public function generateBulk(Request $request)
     {
         $request->validate([
             'due_date' => 'required|date',
         ]);
 
-        // Ambil semua pelanggan (role: client) yang memiliki paket terikat
         $clients = User::where('role', 'client')->whereNotNull('package_id')->with('package')->get();
 
         if ($clients->isEmpty()) {
@@ -99,194 +96,105 @@ class InvoiceController extends Controller
 
         $count = 0;
         foreach ($clients as $client) {
-            // Ambil harga asli dari paket pelanggan tersebut
-            $amount = $client->package->price;
-
-            // Buat nomor tagihan unik
             $invoiceNumber = 'INV-' . date('Ymd') . '-' . $client->id . '-' . rand(100, 999);
 
             Invoice::create([
                 'user_id' => $client->id,
                 'invoice_number' => $invoiceNumber,
-                'amount' => $amount, // Nominal otomatis sesuai paket mereka!
+                'amount' => $client->package->price,
                 'due_date' => $request->due_date,
                 'status' => 'unpaid',
             ]);
             $count++;
         }
 
-        return redirect()->route('admin.tagihan.index')->with('success', "Berhasil membuat $count tagihan otomatis sesuai paket masing-masing pelanggan!");
+        return redirect()->route('admin.tagihan.index')->with('success', "Berhasil membuat {$count} tagihan otomatis sesuai paket masing-masing pelanggan.");
     }
 
-    // Mengubah status tagihan menjadi Lunas (Paid)
     public function markAsPaid($id)
     {
-        // Cari data tagihan berdasarkan ID
-        $invoice = \App\Models\Invoice::findOrFail($id);
+        $invoice = Invoice::with('user.package')->findOrFail($id);
 
-        // Ubah statusnya menjadi 'paid' (sesuai aturan database)
         $invoice->update([
-            'status' => 'paid', 
+            'status' => 'paid',
             'payment_method' => 'Manual (Cash/Transfer Langsung)',
         ]);
 
-        // FITUR BARU: Sesuaikan siklus tanggal tagihan dengan tanggal pembayaran hari ini
+        $today = Carbon::today();
         if ($invoice->user) {
-            $today = \Carbon\Carbon::today();
             $invoice->user->update([
-                'tanggal_tagihan' => $today->format('Y-m-d')
+                'tanggal_tagihan' => $today->format('Y-m-d'),
             ]);
         }
 
-        // FITUR BARU: Broadcast notifikasi pembayaran lunas ke WhatsApp pelanggan
-        \App\Services\WhatsAppService::sendPaymentSuccessMessage($invoice);
+        WhatsAppService::sendPaymentSuccessMessage($invoice);
 
-        // Kembalikan ke halaman daftar tagihan dengan pesan sukses
-        return redirect()->route('admin.tagihan.index')->with('success', 'Status tagihan Lunas, dan Siklus Tagihan pelanggan diperbarui ke tanggal ' . $today->day . ' setiap bulannya!');
+        return redirect()->route('admin.tagihan.index')->with('success', 'Status tagihan Lunas, dan siklus tagihan pelanggan diperbarui ke tanggal ' . $today->day . ' setiap bulannya.');
     }
 
-    // Menghapus tagihan
     public function destroy($id)
     {
         $invoice = Invoice::findOrFail($id);
         $invoice->delete();
 
-        return redirect()->route('admin.tagihan.index')->with('success', 'Tagihan berhasil dihapus!');
-    }
-
-    private function sendFonnteMessage($target, $message)
-    {
-        $setting = \App\Models\Setting::first();
-        $token = $setting ? $setting->fonnte_token : env('FONNTE_TOKEN');
-        if (empty($token)) {
-            return false;
-        }
-
-        // Format target ke format internasional (misal: +62 atau 62 jika diperlukan oleh Fonnte)
-        // Kita ubah awalan 0 menjadi 62 jika ada
-        if (substr($target, 0, 1) === '0') {
-            $target = '62' . substr($target, 1);
-        }
-
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => $token
-            ])->post('https://api.fonnte.com/send', [
-                'target' => $target,
-                'message' => $message,
-                'countryCode' => '62',
-                'delay' => '2', // Jeda 2 detik antar pesan (mencegah banned/spam)
-            ]);
-            
-            // Log response API ke dalam storage/logs/laravel.log
-            \Illuminate\Support\Facades\Log::info('Fonnte Response: ' . $response->body());
-
-            return $response->successful();
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Fonnte Error: ' . $e->getMessage());
-            return false;
-        }
+        return redirect()->route('admin.tagihan.index')->with('success', 'Tagihan berhasil dihapus.');
     }
 
     public function sendWaReminder(Request $request, $id)
     {
-        $invoice = Invoice::with('user')->findOrFail($id);
+        $invoice = Invoice::with('user.package')->findOrFail($id);
 
         if ($invoice->status == 'paid') {
             return redirect()->back()->with('error', 'Tagihan sudah lunas, tidak perlu dikirim pengingat.');
         }
 
-        $phone = $invoice->user->phone;
-        if (!$phone) {
+        if (!$invoice->user || empty($invoice->user->phone)) {
             return redirect()->back()->with('error', 'Pelanggan tidak memiliki nomor telepon (WhatsApp).');
         }
 
-        $amount = number_format($invoice->amount, 0, ',', '.');
-        $dueDateObj = \Carbon\Carbon::parse($invoice->due_date);
-        $dueDateStr = $dueDateObj->format('d/m/Y');
-        $periodEndStr = $dueDateObj->copy()->addMonth()->format('d/m/Y');
-        $packageName = $invoice->user->package ? $invoice->user->package->name : 'Paket Internet';
+        $result = WhatsAppService::sendInvoiceReminder($invoice);
 
-        $message = "Hai Pelanggan Setia Dreamnet\n\n"
-                 . "Yth. Bapak/Ibu {$invoice->user->name}\n\n"
-                 . "Terima kasih atas kesetiaan & kepercayaan Anda memilih layanan Dreamnet, Kami informasikan Invoice anda telah terbit dan dapat dibayarkan, berikut rinciannya :\n\n"
-                 . "Nomor Invoice: {$invoice->invoice_number}\n"
-                 . "Amount: Rp {$amount}\n"
-                 . "PPN: 0\n"
-                 . "Discount: 0\n"
-                 . "Total: Rp {$amount}\n"
-                 . "Item: Internet {$invoice->user->name} - {$packageName}\n"
-                 . "Jatuh tempo: {$dueDateStr}\n"
-                 . "Period: {$dueDateStr} - {$periodEndStr}\n"
-                 . "Mohon segera lakukan pembayaran sebelum jatuh tempo\n\n"
-                 . "Terima kasih.\n\n"
-                 . "silahkan melakukan pembayaran di website resmi kami 🙏🏻 di dreamnetindonesia\n"
-                 . "dengan akun\n"
-                 . "ID Pelanggan: {$invoice->user->phone}\n"
-                 . "Password Aplikasi: 12345678\n\n\n"
-                 . "Pihak Dreamnet Tidak menerima Pembayaran secara Tunai melalui Marketing,Teknisi  Atupun Agen Lainya  yang \n"
-                 . "mengatasnamakan Dreamnet\n\n"
-                 . "Ini adalah pesan otomatis - mohon untuk tidak membalas langsung ke pesan ini";
-
-        $success = $this->sendFonnteMessage($phone, $message);
-
-        if ($success) {
-            return redirect()->back()->with('success', 'Pesan pengingat WhatsApp berhasil dikirim ke ' . $invoice->user->name);
-        } else {
-            return redirect()->back()->with('error', 'Gagal mengirim pesan WhatsApp. Pastikan Token Fonnte disetel di .env atau nomor tujuan benar.');
+        if ($result['ok']) {
+            return redirect()->back()->with('success', 'Pengingat WhatsApp berhasil dikirim ke ' . $invoice->user->name . '.');
         }
+
+        return redirect()->back()->with('error', 'Gagal mengirim pengingat WhatsApp: ' . $result['message']);
     }
 
     public function sendBulkWaReminder(Request $request)
     {
-        $invoices = Invoice::with('user')->where('status', 'unpaid')->get();
+        $invoices = Invoice::with('user.package')->where('status', 'unpaid')->get();
 
         if ($invoices->isEmpty()) {
-            return redirect()->back()->with('info', 'Tidak ada tagihan yang belum lunas.');
+            return redirect()->back()->with('error', 'Tidak ada tagihan yang belum lunas.');
         }
 
-        $count = 0;
+        $sentCount = 0;
+        $failedCount = 0;
+        $lastError = null;
+
         foreach ($invoices as $invoice) {
-            $phone = $invoice->user->phone;
-            if ($phone) {
-                $amount = number_format($invoice->amount, 0, ',', '.');
-                $dueDateObj = \Carbon\Carbon::parse($invoice->due_date);
-                $dueDateStr = $dueDateObj->format('d/m/Y');
-                $periodEndStr = $dueDateObj->copy()->addMonth()->format('d/m/Y');
-                $packageName = $invoice->user->package ? $invoice->user->package->name : 'Paket Internet';
+            if (!$invoice->user || empty($invoice->user->phone)) {
+                continue;
+            }
 
-                $message = "Hai Pelanggan Setia Dreamnet\n\n"
-                         . "Yth. Bapak/Ibu {$invoice->user->name}\n\n"
-                         . "Terima kasih atas kesetiaan & kepercayaan Anda memilih layanan Dreamnet, Kami informasikan Invoice anda telah terbit dan dapat dibayarkan, berikut rinciannya :\n\n"
-                         . "Nomor Invoice: {$invoice->invoice_number}\n"
-                         . "Amount: Rp {$amount}\n"
-                         . "PPN: 0\n"
-                         . "Discount: 0\n"
-                         . "Total: Rp {$amount}\n"
-                         . "Item: Internet {$invoice->user->name} - {$packageName}\n"
-                         . "Jatuh tempo: {$dueDateStr}\n"
-                         . "Period: {$dueDateStr} - {$periodEndStr}\n"
-                         . "Mohon segera lakukan pembayaran sebelum jatuh tempo\n\n"
-                         . "Terima kasih.\n\n"
-                         . "silahkan melakukan pembayaran di website resmi kami 🙏🏻 di dreamnetindonesia\n"
-                         . "dengan akun\n"
-                         . "ID Pelanggan: {$invoice->user->phone}\n"
-                         . "Password Aplikasi: 12345678\n\n\n"
-                         . "Pihak Dreamnet Tidak menerima Pembayaran secara Tunai melalui Marketing,Teknisi  Atupun Agen Lainya  yang \n"
-                         . "mengatasnamakan Dreamnet\n\n"
-                         . "Ini adalah pesan otomatis - mohon untuk tidak membalas langsung ke pesan ini";
-
-                $apiSuccess = $this->sendFonnteMessage($phone, $message);
-                if ($apiSuccess) {
-                    $count++;
-                }
+            $result = WhatsAppService::sendInvoiceReminder($invoice);
+            if ($result['ok']) {
+                $sentCount++;
+            } else {
+                $failedCount++;
+                $lastError = $result['message'];
             }
         }
 
-        if ($count > 0) {
-            return redirect()->back()->with('success', "Berhasil memproses pengiriman WhatsApp ke $count pelanggan.");
-        } else {
-            return redirect()->back()->with('error', "Gagal mengirim pesan massal. Pastikan Token Fonnte di .env valid dan aktif.");
+        if ($sentCount > 0 && $failedCount === 0) {
+            return redirect()->back()->with('success', "Berhasil mengirim pengingat WhatsApp ke {$sentCount} pelanggan.");
         }
+
+        if ($sentCount > 0) {
+            return redirect()->back()->with('success', "Terkirim ke {$sentCount} pelanggan, namun {$failedCount} gagal ({$lastError}).");
+        }
+
+        return redirect()->back()->with('error', 'Gagal mengirim pengingat massal: ' . ($lastError ?? 'Pelanggan belum memiliki nomor WhatsApp.'));
     }
 }

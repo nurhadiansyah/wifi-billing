@@ -41,8 +41,12 @@
                         <textarea id="message" name="message" class="form-control" rows="6" placeholder="Contoh: Yth Pelanggan Dreamnet, saat ini sedang terjadi gangguan jaringan pada area Anda. Tim teknisi sedang melakukan perbaikan. Mohon maaf atas ketidaknyamanan ini." required></textarea>
                     </div>
 
-                    <button type="submit" class="btn btn-primary" onclick="return confirm('Apakah Anda yakin ingin mengirim pesan broadcast ke seluruh pelanggan di NAS tersebut?')">
-                        <i class="bx bx-send me-1"></i> Kirim Broadcast
+                    <div class="alert alert-info mb-3" role="note">
+                        Pengiriman menggunakan <strong>Meta WhatsApp Cloud API</strong>. Untuk jangkauan broadcast proaktif ke semua pelanggan aktif di NAS, atur <strong>Template Broadcast Gangguan</strong> pada <a href="{{ route('admin.pengaturan.index') }}" class="fw-bold text-decoration-underline">Pengaturan WhatsApp</a>.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('Kirim pesan broadcast ke seluruh pelanggan aktif di NAS tersebut via Meta WhatsApp Cloud API?')">
+                        <i class="bx bx-send me-1" aria-hidden="true"></i> Kirim Broadcast
                     </button>
                 </form>
             </div>
