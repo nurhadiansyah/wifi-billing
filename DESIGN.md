@@ -2,7 +2,7 @@
 
 ## Design Read
 
-Reading this as: Indonesian residential and business ISP web platform (landing page, public bill lookup and payment checkout, subscriber portal, admin operations dashboard, and iForte Berita Acara PDF generator) for DreamNet Indonesia (CV Laju Bersama Makmur, Makassar), in an assertive fiber-optic editorial-utilitarian style derived from the official DreamNet logo, dial ENERGY 3 / RHYTHM 3 / MOTION 2.
+Reading this as: Indonesian residential and business ISP web platform (landing page, public bill lookup and payment checkout, subscriber portal, and admin operations dashboard) for DreamNet Indonesia (CV Laju Bersama Makmur, Makassar), in an assertive fiber-optic editorial-utilitarian style derived from the official DreamNet logo, dial ENERGY 3 / RHYTHM 3 / MOTION 2.
 
 Dial: ENERGY 3 / RHYTHM 3 / MOTION 2
 
@@ -15,7 +15,6 @@ Dial: ENERGY 3 / RHYTHM 3 / MOTION 2
 - **Existing Brand Assets (do not fabricate replacements):**
   - `public/assets1/images/dreamnet.svg` and `public/assets1/images/logo.png` (official DreamNet mark and wordmark)
   - `public/assets1/images/favicon.png` (official DreamNet D-emblem)
-  - `public/images/iforte-logo.png` (official iForte mark for Berita Acara document workflow)
 - **Identity Motif:** Signal Arc and Fiber Node geometry extracted directly from the DreamNet "D" emblem: clean diagonal fiber traces ending in circular terminal nodes, paired with sharp 1px architectural divider rules and tabular numeric figures (`tabular-nums`) for speeds, Rupiah pricing, and invoice references.
 
 ## Color System (R-01, R-25, R-29)
@@ -70,4 +69,3 @@ Active palette is capped at 2 core brand colors + 1 deliberate accent, plus neut
 2. **Info & Public Payment (`/tentang-kami`, `/kebijakan-privasi`, `/syarat-ketentuan`, `/cek-tagihan`, `/pay/{invoice}`):** Unified shared header/footer, single editorial column for reading comfort, crisp invoice summary + payment checkout with actionable states.
 3. **Authentication (`/login`, `/register`, password views):** Asymmetric 2-panel desktop split (DreamNet brand panel + accessible form card) collapsing cleanly on mobile, native show/hide password `<button>`, no emojis, no zoom-blocking meta tags.
 4. **Admin & Client Portal (`layouts/admin_master`):** Designed navigation shell with grouped destinations, left accent bar + weight active marker surviving mobile drawer and desktop collapse, working Light/Dark toggle, accessible focus rings, and decision-first dashboards built from real database metrics.
-5. **Berita Acara Generator (`/beritaacara`):** Light-first document workbench matching the live A4 paper preview, working Light/Dark toggle, clean empty-by-default fields with explicit placeholder guidance (no fake prefilled real-company customer data), accessible native `<button>` controls, and Escape-closable PDF preview modal.

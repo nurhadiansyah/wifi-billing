@@ -184,13 +184,6 @@
                                 </a>
                             </li>
 
-                            <li class="menu-item {{ request()->routeIs('berita-acara.*') ? 'active' : '' }}">
-                                <a href="{{ route('berita-acara.index') }}" class="menu-link" title="Berita Acara" aria-label="Berita Acara" @if(request()->routeIs('berita-acara.*')) aria-current="page" @endif>
-                                    <i class="menu-icon tf-icons bx bx-file" aria-hidden="true"></i>
-                                    <span class="menu-link-label">Berita Acara</span>
-                                </a>
-                            </li>
-
                             <li class="menu-header small text-uppercase">
                                 <span class="menu-header-text">Sistem</span>
                             </li>
