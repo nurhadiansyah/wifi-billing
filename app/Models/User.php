@@ -68,6 +68,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(Invoice::class, 'user_id');
     }
+    public function isReadOnly(): bool
+    {
+        return $this->role === 'viewer';
+    }
+
     public function tickets()
     {
         return $this->hasMany(Ticket::class, 'user_id');

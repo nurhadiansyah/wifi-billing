@@ -1,18 +1,18 @@
 /**
- * iForte Berita Acara - Interactive Frontend Engine
+ * Berita Acara Digital Interactive Workbench Script
+ * Handles live A4 paper sync, canvas signature pads, accessible modal preview,
+ * placeholder test fill (honestly marked), and zoom controls.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Canvas & Signature Pads
     const canvasPelanggan = document.getElementById('canvas-pelanggan');
     const canvasIforte = document.getElementById('canvas-iforte');
     const inputTtdPelanggan = document.getElementById('input-ttd-pelanggan');
     const inputTtdIforte = document.getElementById('input-ttd-iforte');
 
-    let padPelanggan = initSignaturePad(canvasPelanggan, inputTtdPelanggan, 'pv-sig-img-pelanggan');
-    let padIforte = initSignaturePad(canvasIforte, inputTtdIforte, 'pv-sig-img-iforte');
+    const padPelanggan = initSignaturePad(canvasPelanggan, inputTtdPelanggan, 'pv-sig-img-pelanggan');
+    const padIforte = initSignaturePad(canvasIforte, inputTtdIforte, 'pv-sig-img-iforte');
 
-    // Date Auto-Fill from Date Picker
     const datePicker = document.getElementById('date_picker');
     const inputHari = document.getElementById('hari');
     const inputTanggal = document.getElementById('tanggal');
@@ -28,48 +28,37 @@ document.addEventListener('DOMContentLoaded', () => {
     if (datePicker) {
         datePicker.addEventListener('change', (e) => {
             if (!e.target.value) return;
-            const d = new Date(e.target.value);
+            const d = new Date(e.target.value + 'T00:00:00');
             if (!isNaN(d.getTime())) {
-                const dayName = indonesianDays[d.getDay()];
-                const dateNum = String(d.getDate()).padStart(2, '0');
-                const monthName = indonesianMonths[d.getMonth()];
-                const yearNum = String(d.getFullYear());
-
-                if (inputHari) inputHari.value = dayName;
-                if (inputTanggal) inputTanggal.value = dateNum;
-                if (inputBulan) inputBulan.value = monthName;
-                if (inputTahun) inputTahun.value = yearNum;
-
+                if (inputHari) inputHari.value = indonesianDays[d.getDay()];
+                if (inputTanggal) inputTanggal.value = String(d.getDate()).padStart(2, '0');
+                if (inputBulan) inputBulan.value = indonesianMonths[d.getMonth()];
+                if (inputTahun) inputTahun.value = String(d.getFullYear());
                 updatePreview();
             }
         });
     }
 
-    // Live Preview Synchronization
     const form = document.getElementById('form-berita-acara');
     if (form) {
         form.addEventListener('input', updatePreview);
         form.addEventListener('change', updatePreview);
     }
 
-    // Job types change listener
     const chkInstallation = document.getElementById('chk_installation');
     const chkMaintenance = document.getElementById('chk_maintenance');
     const chkTechnicalVisit = document.getElementById('chk_technical_visit');
 
     function updatePreview() {
-        // Date
-        setText('pv-hari', inputHari.value || '....................');
-        setText('pv-tanggal', inputTanggal.value || '..........');
-        setText('pv-bulan', inputBulan.value || '..........');
-        setText('pv-tahun', inputTahun.value || '........');
+        setText('pv-hari', (inputHari && inputHari.value) || '....................');
+        setText('pv-tanggal', (inputTanggal && inputTanggal.value) || '..........');
+        setText('pv-bulan', (inputBulan && inputBulan.value) || '..........');
+        setText('pv-tahun', (inputTahun && inputTahun.value) || '........');
 
-        // Checkboxes
         setBoxCheck('pv-chk-installation', chkInstallation && chkInstallation.checked);
         setBoxCheck('pv-chk-maintenance', chkMaintenance && chkMaintenance.checked);
         setBoxCheck('pv-chk-technical_visit', chkTechnicalVisit && chkTechnicalVisit.checked);
 
-        // Pelanggan
         setText('pv-pelanggan-instansi', getVal('pelanggan_instansi'));
         setText('pv-pelanggan-diwakili', getVal('pelanggan_diwakili'));
         setText('pv-pelanggan-nama', getVal('pelanggan_nama'));
@@ -77,26 +66,21 @@ document.addEventListener('DOMContentLoaded', () => {
         setText('pv-sig-nama-pelanggan', getVal('pelanggan_nama'));
         setText('pv-sig-jabatan-pelanggan', getVal('pelanggan_jabatan'));
 
-        // Address Lines
         const alamat = getVal('pelanggan_alamat');
-        const lines = alamat.split('\n').filter(l => l.trim() !== '');
+        const lines = alamat.split('\n').filter((l) => l.trim() !== '');
         setText('pv-pelanggan-alamat-1', lines[0] || '');
         setText('pv-pelanggan-alamat-2', lines[1] || '');
 
-        // iForte
         setText('pv-iforte-nama', getVal('iforte_nama'));
         setText('pv-iforte-jabatan', getVal('iforte_jabatan'));
         setText('pv-sig-nama-iforte', getVal('iforte_nama'));
         setText('pv-sig-jabatan-iforte', getVal('iforte_jabatan'));
 
-        // Keterangan statement lines (5 lines)
         const ket = getVal('keterangan');
-        const ketLines = ket.split('\n').filter(l => l.trim() !== '');
+        const ketLines = ket.split('\n').filter((l) => l.trim() !== '');
         for (let i = 0; i < 5; i++) {
             const el = document.getElementById(`pv-keterangan-${i}`);
-            if (el) {
-                el.textContent = ketLines[i] || '';
-            }
+            if (el) el.textContent = ketLines[i] || '';
         }
     }
 
@@ -115,24 +99,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.innerHTML = isChecked ? '&#10003;' : '&nbsp;';
     }
 
-    // Snippets insertion
-    document.querySelectorAll('.snippet-pill').forEach(pill => {
+    // Native button snippet insertion
+    document.querySelectorAll('.snippet-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
             const textToAppend = pill.getAttribute('data-text');
             const textarea = document.getElementById('keterangan');
             if (textarea && textToAppend) {
-                if (textarea.value.trim() === '') {
-                    textarea.value = textToAppend;
-                } else {
-                    textarea.value += '\n' + textToAppend;
-                }
+                textarea.value = textarea.value.trim() === ''
+                    ? textToAppend
+                    : textarea.value + '\n' + textToAppend;
                 updatePreview();
                 textarea.focus();
             }
         });
     });
 
-    // Auto-fill Demo Data
+    // Explicitly labeled placeholder fill for layout testing (R-38: no fabricated company/person names)
     const btnDemo = document.getElementById('btn-demo-fill');
     if (btnDemo) {
         btnDemo.addEventListener('click', () => {
@@ -140,74 +122,80 @@ document.addEventListener('DOMContentLoaded', () => {
             if (chkMaintenance) chkMaintenance.checked = false;
             if (chkTechnicalVisit) chkTechnicalVisit.checked = false;
 
-            document.getElementById('pelanggan_instansi').value = 'PT. BANK CENTRAL ASIA TBK';
-            document.getElementById('pelanggan_diwakili').value = 'Bpk. Hendra Gunawan';
-            document.getElementById('pelanggan_nama').value = 'Hendra Gunawan';
-            document.getElementById('pelanggan_jabatan').value = 'Head of IT Infrastructure & Network';
-            document.getElementById('pelanggan_alamat').value = 'Menara BCA Lt. 28, Jl. M.H. Thamrin No. 1\nJakarta Pusat, DKI Jakarta 10310';
+            document.getElementById('pelanggan_instansi').value = '[NAMA PERUSAHAAN PELANGGAN]';
+            document.getElementById('pelanggan_diwakili').value = '[NAMA PERWAKILAN PELANGGAN]';
+            document.getElementById('pelanggan_nama').value = '[NAMA LENGKAP PIC]';
+            document.getElementById('pelanggan_jabatan').value = '[JABATAN PIC PELANGGAN]';
+            document.getElementById('pelanggan_alamat').value = '[ALAMAT GEDUNG / JALAN BARIS 1]\n[KOTA DAN KODE POS BARIS 2]';
 
-            document.getElementById('iforte_nama').value = 'Rian Pratama, S.T.';
-            document.getElementById('iforte_jabatan').value = 'Field Project Engineer iForte';
+            document.getElementById('iforte_nama').value = '[NAMA PETUGAS IFORTE]';
+            document.getElementById('iforte_jabatan').value = '[JABATAN PETUGAS]';
 
             document.getElementById('keterangan').value =
-                'Aktivasi link Metro-E Dedicated 500 Mbps CID: IF-BCA-2026-9081\n' +
-                'Pemasangan & konfigurasi Router Cisco ISR 4331 + SFP 10G di Rack Room 3B\n' +
-                'Hasil pengetesan latency 1.8ms ke Core iForte, Packet Loss 0%, Jitter 0.2ms\n' +
-                'Uji coba throughput stabil 500 Mbps download & 500 Mbps upload (1:1)\n' +
-                'Koneksi telah diserahterimakan dan berjalan normal operasional.';
-
-            // Draw a realistic sample digital signature
-            drawSampleSignature(padPelanggan, 'Pelanggan');
-            drawSampleSignature(padIforte, 'iForte');
+                '[URAIAN 1: NOMOR CID DAN KAPASITAS LAYANAN]\n' +
+                '[URAIAN 2: PERANGKAT YANG DIPASANG ATAU DIPERIKSA]\n' +
+                '[URAIAN 3: HASIL PENGUKURAN REDAMAN / LATENCY]\n' +
+                '[URAIAN 4: STATUS SERAH TERIMA OPERASIONAL]';
 
             updatePreview();
-
-            // Notify user
-            showNotification('✨ Contoh data berhasil diisi otomatis!');
+            showNotification('Template placeholder uji dimuat. Ganti dengan data asli sebelum mengunduh PDF.');
         });
     }
 
-    // Reset Form
+    // Reset form cleanly
     const btnReset = document.getElementById('btn-reset-form');
     if (btnReset) {
         btnReset.addEventListener('click', () => {
-            if (confirm('Apakah Anda yakin ingin mengosongkan seluruh form?')) {
+            if (confirm('Kosongkan seluruh isian formulir saat ini?')) {
                 form.reset();
                 if (padPelanggan) padPelanggan.clear();
                 if (padIforte) padIforte.clear();
                 updatePreview();
+                showNotification('Formulir telah dikosongkan.');
             }
         });
     }
 
-    // Preview in Modal
+    // Accessible PDF Preview Modal (Escape to close + focus return)
     const btnModalPreview = document.getElementById('btn-live-preview');
     const modalPreview = document.getElementById('modal-pdf-preview');
     const modalClose = document.getElementById('modal-close-btn');
     const modalIframe = document.getElementById('modal-pdf-iframe');
 
-    if (btnModalPreview && form) {
+    function closePreviewModal() {
+        if (!modalPreview || !modalPreview.classList.contains('active')) return;
+        modalPreview.classList.remove('active');
+        modalPreview.setAttribute('aria-hidden', 'true');
+        if (modalIframe) modalIframe.src = 'about:blank';
+        if (btnModalPreview) btnModalPreview.focus();
+    }
+
+    if (btnModalPreview && form && modalPreview) {
         btnModalPreview.addEventListener('click', (e) => {
             e.preventDefault();
-            // Set action type to preview
             document.getElementById('action_type').value = 'preview';
-            
-            // We can post via a temporary target to the iframe
             const originalTarget = form.target;
             form.target = 'modal-pdf-iframe';
             modalPreview.classList.add('active');
+            modalPreview.setAttribute('aria-hidden', 'false');
+            if (modalClose) modalClose.focus();
             form.submit();
             form.target = originalTarget;
             document.getElementById('action_type').value = 'download';
         });
-    }
 
-    if (modalClose && modalPreview) {
-        modalClose.addEventListener('click', () => {
-            modalPreview.classList.remove('active');
-            if (modalIframe) modalIframe.src = 'about:blank';
+        modalPreview.addEventListener('click', (e) => {
+            if (e.target === modalPreview) closePreviewModal();
         });
     }
+
+    if (modalClose) {
+        modalClose.addEventListener('click', closePreviewModal);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePreviewModal();
+    });
 
     // Zoom controls for A4 preview
     let currentZoom = 1;
@@ -243,13 +231,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Initial update
     updatePreview();
 });
 
-/**
- * Signature Pad Initializer with Canvas
- */
 function initSignaturePad(canvas, hiddenInput, previewImgId) {
     if (!canvas) return null;
 
@@ -258,17 +242,16 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
     let points = [];
     const hint = canvas.parentElement.querySelector('.canvas-hint');
 
-    // Scale canvas for high-DPI displays
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        ctx.scale(dpr, dpr);
+        canvas.width = Math.max(1, rect.width * dpr);
+        canvas.height = Math.max(1, rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.lineWidth = 2.2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#0f172a';
+        ctx.strokeStyle = '#0A1D3D';
     }
 
     resizeCanvas();
@@ -278,10 +261,7 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
         const rect = canvas.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-            x: clientX - rect.left,
-            y: clientY - rect.top
-        };
+        return { x: clientX - rect.left, y: clientY - rect.top };
     }
 
     function startDrawing(e) {
@@ -299,14 +279,10 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
         if (!isDrawing) return;
         const pos = getPos(e);
         points.push(pos);
-
         if (points.length >= 3) {
             const p1 = points[points.length - 2];
             const p2 = points[points.length - 1];
-            const midPoint = {
-                x: (p1.x + p2.x) / 2,
-                y: (p1.y + p2.y) / 2
-            };
+            const midPoint = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
             ctx.quadraticCurveTo(p1.x, p1.y, midPoint.x, midPoint.y);
             ctx.stroke();
         }
@@ -320,10 +296,8 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
     }
 
     function saveData() {
-        // Export transparent PNG / JPEG
         const dataUrl = canvas.toDataURL('image/png');
         if (hiddenInput) hiddenInput.value = dataUrl;
-
         const pvImg = document.getElementById(previewImgId);
         if (pvImg) {
             pvImg.src = dataUrl;
@@ -336,7 +310,6 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
         points = [];
         if (hiddenInput) hiddenInput.value = '';
         if (hint) hint.classList.remove('hidden');
-
         const pvImg = document.getElementById(previewImgId);
         if (pvImg) {
             pvImg.src = '';
@@ -344,7 +317,6 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
         }
     }
 
-    // Events
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
     window.addEventListener('mouseup', stopDrawing);
@@ -353,7 +325,6 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
     canvas.addEventListener('touchmove', draw, { passive: false });
     window.addEventListener('touchend', stopDrawing);
 
-    // Clear button
     const clearBtn = canvas.parentElement.parentElement.querySelector('.btn-clear-sig');
     if (clearBtn) {
         clearBtn.addEventListener('click', (e) => {
@@ -362,84 +333,28 @@ function initSignaturePad(canvas, hiddenInput, previewImgId) {
         });
     }
 
-    return {
-        canvas,
-        ctx,
-        clear,
-        saveData,
-        resizeCanvas
-    };
+    return { canvas, ctx, clear, saveData, resizeCanvas };
 }
 
-/**
- * Draw realistic stylized signature for Demo
- */
-function drawSampleSignature(pad, label) {
-    if (!pad) return;
-    const canvas = pad.canvas;
-    const ctx = pad.ctx;
-    const hint = canvas.parentElement.querySelector('.canvas-hint');
-    if (hint) hint.classList.add('hidden');
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = '#1e3a8a';
-
-    const rect = canvas.getBoundingClientRect();
-    const w = rect.width;
-    const h = rect.height;
-
-    ctx.beginPath();
-    // Swirl
-    const startX = w * 0.15;
-    const startY = h * 0.65;
-    ctx.moveTo(startX, startY);
-    ctx.bezierCurveTo(startX + 20, startY - 40, startX + 40, startY + 20, startX + 70, startY - 25);
-    ctx.bezierCurveTo(startX + 90, startY - 40, startX + 110, startY + 10, startX + 140, startY - 10);
-    ctx.bezierCurveTo(startX + 160, startY - 20, startX + 180, startY + 20, startX + 210, startY - 5);
-
-    // Underline flourish
-    ctx.moveTo(startX + 10, startY + 20);
-    ctx.bezierCurveTo(startX + 80, startY + 25, startX + 160, startY + 15, startX + 220, startY + 22);
-
-    ctx.stroke();
-    pad.saveData();
-}
-
-/**
- * Toast Notification
- */
 function showNotification(msg) {
-    let toast = document.getElementById('app-toast');
-    if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'app-toast';
-        toast.style.cssText = `
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid #3b82f6;
-            padding: 12px 20px;
-            border-radius: 10px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-            font-size: 0.9rem;
-            font-weight: 600;
-            z-index: 9999;
-            transition: all 0.3s ease;
-            transform: translateY(20px);
-            opacity: 0;
-            pointer-events: none;
-        `;
-        document.body.appendChild(toast);
-    }
+    const host = document.getElementById('ba-live-status');
+    if (!host) return;
+    host.innerHTML = '';
+    const toast = document.createElement('div');
+    toast.style.cssText = [
+        'background: #0A1D3D',
+        'color: #FFFFFF',
+        'border: 1.5px solid #38BDF8',
+        'padding: 12px 18px',
+        'border-radius: 8px',
+        'font-size: 0.88rem',
+        'font-weight: 600',
+        'max-width: 360px'
+    ].join(';');
     toast.textContent = msg;
-    toast.style.transform = 'translateY(0)';
-    toast.style.opacity = '1';
+    host.appendChild(toast);
 
     setTimeout(() => {
-        toast.style.transform = 'translateY(20px)';
-        toast.style.opacity = '0';
-    }, 3000);
+        if (host.contains(toast)) host.removeChild(toast);
+    }, 3500);
 }

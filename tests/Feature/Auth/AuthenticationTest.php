@@ -27,7 +27,35 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('client.dashboard', absolute: false));
+    }
+
+    public function test_viewer_can_view_admin_and_client_pages_but_cannot_mutate_data(): void
+    {
+        $viewer = User::factory()->create(['role' => 'viewer']);
+
+        $this->post('/login', [
+            'email' => $viewer->email,
+            'password' => 'password',
+        ])->assertRedirect('/admin/dashboard');
+
+        $this->actingAs($viewer)->get('/admin/dashboard')->assertOk();
+        $this->actingAs($viewer)->get('/client/dashboard')->assertOk();
+
+        $this->actingAs($viewer)
+            ->postJson('/admin/paket', [
+                'name' => 'Paket Uji',
+                'speed' => '10 Mbps',
+                'price' => 100000,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->patchJson('/profile', [
+                'name' => 'Nama Diubah',
+                'email' => $viewer->email,
+            ])
+            ->assertForbidden();
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

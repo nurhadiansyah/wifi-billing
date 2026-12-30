@@ -1,15 +1,16 @@
 @extends('layouts.admin_master')
 
 @section('content')
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Tagihan /</span> Pilih Metode Pembayaran</h4>
+<h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Tagihan /</span> Pilih Metode Pembayaran</h1>
 
 <!-- ALERT JIKA DAFTAR METODE PEMBAYARAN GAGAL DIAMBIL -->
 @if(empty($channels))
-    <div class="alert alert-danger d-flex p-3 align-items-center">
-        <i class="bx bx-error-circle fs-3 me-3"></i>
+    <div class="alert alert-danger d-flex p-3 align-items-center" role="alert">
+        <i class="bx bx-error-circle fs-3 me-3" aria-hidden="true"></i>
         <div>
-            <h6 class="mb-1 text-danger fw-bold">Gagal Menghubungi Server Tripay!</h6>
-            <span class="fs-6">Daftar metode pembayaran tidak muncul karena API Key tidak valid. Pastikan Anda sudah mengisi <strong>TRIPAY_API_KEY</strong> di file <strong>.env</strong> Anda dengan benar.</span>
+            <h2 class="h6 mb-1 fw-bold">Metode Pembayaran Sementara Tidak Tersedia</h2>
+            <p class="mb-2">Daftar saluran pembayaran tidak dapat dimuat saat ini. Silakan muat ulang halaman atau hubungi admin DreamNet Indonesia.</p>
+            <a href="https://wa.me/6285256486282" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger">Hubungi Admin via WhatsApp</a>
         </div>
     </div>
 @endif
@@ -39,8 +40,8 @@
                 <form action="{{ route('client.payment.store', $bill->id) }}" method="POST">
                     @csrf
                     <div class="mb-3">
-                        <label class="form-label">Metode Pembayaran (Virtual Account / QRIS / Convenience Store)</label>
-                        <select name="method" class="form-select" required {{ empty($channels) ? 'disabled' : '' }}>
+                        <label for="client-payment-method" class="form-label">Metode Pembayaran (Virtual Account / QRIS / Gerai Ritel)</label>
+                        <select id="client-payment-method" name="method" class="form-select" required {{ empty($channels) ? 'disabled' : '' }}>
                             <option value="">-- Pilih Metode Pembayaran --</option>
                             
                             <!-- Looping data metode pembayaran dengan aman -->

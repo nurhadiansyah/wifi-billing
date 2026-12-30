@@ -3,7 +3,7 @@
 @section('content')
 <div class="row">
     <div class="col-md-8 offset-md-2">
-        <h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Sistem /</span> Pengaturan</h4>
+        <h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Sistem /</span> Pengaturan</h1>
 
         @if(session('success'))
             <div class="alert alert-success alert-dismissible" role="alert">

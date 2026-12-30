@@ -24,6 +24,9 @@ Route::get('/dashboard', function () {
     if ($user->role === 'admin') {
         return redirect()->route('admin.pelanggan.index');
     }
+    if ($user->role === 'viewer') {
+        return redirect()->route('admin.dashboard');
+    }
     return redirect()->route('client.dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -38,11 +41,8 @@ require __DIR__.'/auth.php';
 // ==========================================
 // RUTE KHUSUS ADMIN
 // ==========================================
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin,viewer'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
-
-    // halaman data pelanggan
-    Route::get('/pelanggan', [App\Http\Controllers\Admin\CustomerController::class, 'index'])->name('pelanggan.index');
 
     // Halaman Data Pelanggan
     Route::get('/pelanggan', [App\Http\Controllers\Admin\CustomerController::class, 'index'])->name('pelanggan.index');
@@ -74,9 +74,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // WhatsApp Reminder:
     Route::post('/tagihan/wa-bulk', [App\Http\Controllers\Admin\InvoiceController::class, 'sendBulkWaReminder'])->name('tagihan.waBulk');
     Route::post('/tagihan/{id}/wa', [App\Http\Controllers\Admin\InvoiceController::class, 'sendWaReminder'])->name('tagihan.wa');
-    
-    Route::put('/tagihan/{id}/lunas', [App\Http\Controllers\Admin\InvoiceController::class, 'markAsPaid'])->name('tagihan.paid');
-    Route::delete('/tagihan/{id}', [App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('tagihan.destroy');
 
     // TAMBAHKAN BARIS INI: Rute Data Laporan Pelanggan (Admin)
     Route::get('/laporan', [App\Http\Controllers\Admin\TicketController::class, 'index'])->name('laporan.index');
@@ -162,4 +159,4 @@ Route::post('/beritaacara/generate', [BeritaAcaraController::class, 'generate'])
 Route::get('/beritaacara/{id}/download', [BeritaAcaraController::class, 'downloadRecord'])->name('berita-acara.download');
 Route::get('/beritaacara/{id}/preview', [BeritaAcaraController::class, 'previewRecord'])->name('berita-acara.preview');
 Route::delete('/beritaacara/{id}', [BeritaAcaraController::class, 'destroy'])->name('berita-acara.destroy');
-
+

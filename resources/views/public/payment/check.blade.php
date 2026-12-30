@@ -1,111 +1,96 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Tagihan - {{ $user->name }}</title>
-    <!-- Use Bootstrap 5 for a clean layout -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #f5f5f9;
-            font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-        }
-        .container {
-            max-width: 800px;
-            margin-top: 50px;
-        }
-        .card {
-            border: 0;
-            box-shadow: 0 0.25rem 1rem rgba(161, 172, 184, 0.15);
-            border-radius: 0.5rem;
-        }
-        .card-header {
-            background-color: #fff;
-            border-bottom: 1px solid #d9dee3;
-            font-weight: 600;
-        }
-        .badge {
-            text-transform: uppercase;
-        }
-    </style>
-</head>
-<body>
+@extends('layouts.frontend')
 
-<div class="container pb-5">
-    <div class="text-center mb-4">
-        <h3 class="fw-bold text-primary">Daftar Tagihan Anda</h3>
-        <p class="text-muted">Halo, <strong>{{ $user->name }}</strong></p>
-    </div>
+@section('title', 'Daftar Tagihan ' . $user->name . ' | DreamNet Indonesia')
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+@section('content')
+    <section class="dn-page-banner">
+        <div class="dn-container">
+            <h1>Daftar Tagihan Pelanggan</h1>
+            <p>Akun terdaftar atas nama <strong>{{ $user->name }}</strong>.</p>
         </div>
-    @endif
+    </section>
 
-    <div class="card mb-4">
-        <div class="card-header py-3">Tagihan Belum Dibayar</div>
-        <div class="card-body py-4">
+    <section class="dn-prose-section">
+        <div class="dn-container" style="max-width: 900px;">
+            @if(session('success'))
+                <div class="dn-alert dn-alert-success" role="status">
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
             @php
                 $unpaidInvoices = $user->invoices->where('status', 'unpaid');
             @endphp
 
-            @if($unpaidInvoices->isEmpty())
-                <div class="alert alert-success text-center h-100 d-flex flex-column justify-content-center align-items-center mb-0">
-                    <i class='bx bx-check-circle fs-1 mb-2'></i>
-                    <h5>Hore! Anda tidak memiliki tagihan yang belum dibayar.</h5>
+            <div class="dn-card">
+                <div class="dn-card-head">
+                    <h2>Tagihan Belum Dibayar</h2>
+                    @if($unpaidInvoices->isNotEmpty())
+                        <span class="dn-badge dn-badge-warning dn-tabular">{{ $unpaidInvoices->count() }} Tagihan</span>
+                    @else
+                        <span class="dn-badge dn-badge-success">Lunas</span>
+                    @endif
                 </div>
-            @else
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>No. Invoice</th>
-                                <th>Bulan</th>
-                                <th>Jatuh Tempo</th>
-                                <th>Jumlah</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($unpaidInvoices as $invoice)
-                                <tr>
-                                    <td><strong>{{ $invoice->invoice_number }}</strong></td>
-                                    <td>{{ \Carbon\Carbon::parse($invoice->due_date)->translatedFormat('F Y') }}</td>
-                                    <td>
-                                        @if(\Carbon\Carbon::parse($invoice->due_date)->isPast())
-                                            <span class="text-danger fw-bold">{{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}</span>
-                                        @else
-                                            {{ \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') }}
-                                        @endif
-                                    </td>
-                                    <td class="fw-bold text-primary">Rp {{ number_format($invoice->amount, 0, ',', '.') }}</td>
-                                    <td>
-                                        <a href="{{ route('public.payment.checkout', $invoice->invoice_number) }}" class="btn btn-sm btn-primary">
-                                            <i class='bx bx-credit-card me-1'></i> Bayar
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+
+                <div class="dn-card-body">
+                    @if($unpaidInvoices->isEmpty())
+                        <div style="text-align: center; padding: 24px 12px;">
+                            <h3 style="margin-bottom: 8px; font-size: 1.2rem;">Tidak ada tagihan tertunggak</h3>
+                            <p style="color: var(--dn-ink-muted); margin: 0 0 20px 0;">
+                                Seluruh tagihan internet untuk akun {{ $user->name }} telah lunas. Anda dapat masuk ke portal pelanggan untuk melihat riwayat pembayaran lengkap.
+                            </p>
+                            <div style="display: inline-flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
+                                <a href="{{ route('login') }}" class="dn-btn dn-btn-primary">Masuk Portal Pelanggan</a>
+                                <a href="{{ url('/') }}" class="dn-btn dn-btn-outline">Kembali ke Beranda</a>
+                            </div>
+                        </div>
+                    @else
+                        <div class="dn-table-wrap">
+                            <table class="dn-table">
+                                <thead>
+                                    <tr>
+                                        <th>No. Invoice</th>
+                                        <th>Periode</th>
+                                        <th>Jatuh Tempo</th>
+                                        <th>Nominal</th>
+                                        <th>Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($unpaidInvoices as $invoice)
+                                        @php
+                                            $due = \Carbon\Carbon::parse($invoice->due_date);
+                                            $overdue = $due->isPast();
+                                        @endphp
+                                        <tr>
+                                            <td class="dn-tabular"><strong>{{ $invoice->invoice_number }}</strong></td>
+                                            <td>{{ $due->translatedFormat('F Y') }}</td>
+                                            <td class="dn-tabular">
+                                                @if($overdue)
+                                                    <span class="dn-badge dn-badge-danger">Lewat tempo: {{ $due->format('d/m/Y') }}</span>
+                                                @else
+                                                    {{ $due->format('d/m/Y') }}
+                                                @endif
+                                            </td>
+                                            <td class="dn-tabular"><strong>Rp {{ number_format($invoice->amount, 0, ',', '.') }}</strong></td>
+                                            <td>
+                                                <a href="{{ route('public.payment.checkout', $invoice->invoice_number) }}" class="dn-btn dn-btn-primary" style="min-height: 38px; padding: 8px 14px; font-size: 0.875rem;">
+                                                    Bayar Tagihan
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
                 </div>
-            @endif
+            </div>
+
+            <div style="margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+                <a href="{{ url('/#section-cek-tagihan') }}" class="dn-btn dn-btn-outline">Periksa Akun Lain</a>
+                <a href="https://wa.me/6285256486282" target="_blank" rel="noopener noreferrer" class="dn-link-inline">Butuh bantuan pembayaran? Hubungi Admin</a>
+            </div>
         </div>
-    </div>
-
-    <div class="text-center mt-4">
-        <a href="{{ url('/') }}" class="btn btn-outline-secondary"><i class='bx bx-arrow-back me-1'></i> Kembali ke Beranda</a>
-    </div>
-
-    <div class="text-center mt-4 text-muted">
-        <small>&copy; {{ date('Y') }} Layanan Internet WiFi. Dilindungi dengan sistem keamanan yang terenkripsi.</small>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+    </section>
+@endsection

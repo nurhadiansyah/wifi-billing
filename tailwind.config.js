@@ -12,7 +12,15 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Plus Jakarta Sans', ...defaultTheme.fontFamily.sans],
+                display: ['Bricolage Grotesque', 'Plus Jakarta Sans', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                dreamnet: {
+                    navy: '#0A1D3D',
+                    cobalt: '#004CC7',
+                    cyan: '#026AA2',
+                },
             },
         },
     },

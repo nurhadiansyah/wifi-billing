@@ -1,132 +1,108 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pembayaran Tagihan - {{ $bill->invoice_number }}</title>
-    <!-- Use Bootstrap 5 for a clean layout -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #f5f5f9;
-            font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-        }
-        .container {
-            max-width: 800px;
-            margin-top: 50px;
-        }
-        .card {
-            border: 0;
-            box-shadow: 0 0.25rem 1rem rgba(161, 172, 184, 0.15);
-            border-radius: 0.5rem;
-        }
-        .card-header {
-            background-color: #fff;
-            border-bottom: 1px solid #d9dee3;
-            font-weight: 600;
-        }
-        .badge {
-            text-transform: uppercase;
-        }
-    </style>
-</head>
-<body>
+@extends('layouts.frontend')
 
-<div class="container pb-5">
-    <div class="text-center mb-4">
-        <h3 class="fw-bold text-primary">Pembayaran Tagihan WiFi</h3>
-        <p class="text-muted">No. Invoice: {{ $bill->invoice_number }}</p>
-    </div>
+@section('title', 'Pembayaran Invoice ' . $bill->invoice_number . ' | DreamNet Indonesia')
 
-    <!-- ALERT JIKA DAFTAR METODE PEMBAYARAN GAGAL DIAMBIL -->
-    @if(empty($channels))
-        <div class="alert alert-danger d-flex p-3 align-items-center shadow-sm">
-            <i class="bx bx-error-circle fs-3 me-3"></i>
-            <div>
-                <h6 class="mb-1 text-danger fw-bold">Sedang Gangguan!</h6>
-                <span class="fs-6">Sistem pembayaran saat ini tidak tersedia. Silakan hubungi admin.</span>
-            </div>
+@section('content')
+    <section class="dn-page-banner">
+        <div class="dn-container">
+            <h1>Pembayaran Tagihan Internet</h1>
+            <p class="dn-tabular">Nomor Invoice: <strong>{{ $bill->invoice_number }}</strong></p>
         </div>
-    @endif
+    </section>
 
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible" role="alert">
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    <section class="dn-prose-section">
+        <div class="dn-container" style="max-width: 920px;">
+            @if(empty($channels) && $bill->status !== 'paid')
+                <div class="dn-alert dn-alert-danger" role="alert">
+                    <div>
+                        <strong>Sistem pembayaran sementara tidak tersedia.</strong>
+                        <p style="margin: 4px 0 0 0;">
+                            Daftar metode pembayaran tidak dapat dimuat saat ini. Silakan coba beberapa saat lagi atau hubungi admin DreamNet di
+                            <a href="https://wa.me/6285256486282" target="_blank" rel="noopener noreferrer" class="dn-link-inline" style="color: inherit;">0852-5648-6282</a>.
+                        </p>
+                    </div>
+                </div>
+            @endif
 
-    <div class="row">
-        <!-- BAGIAN RINGKASAN TAGIHAN -->
-        <div class="col-md-5 mb-4">
-            <div class="card h-100">
-                <div class="card-header py-3">Ringkasan Tagihan</div>
-                <div class="card-body py-4">
-                    <p class="text-muted mb-1">Pelanggan</p>
-                    <h6 class="fw-bold mb-3">{{ $bill->user ? $bill->user->name : 'Pelanggan' }}</h6>
-                    
-                    <p class="text-muted mb-1">Jatuh Tempo</p>
-                    <h6 class="fw-bold mb-3">{{ \Carbon\Carbon::parse($bill->due_date)->format('d F Y') }}</h6>
+            @if(session('error'))
+                <div class="dn-alert dn-alert-danger" role="alert">
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
 
-                    <p class="text-muted mb-1">Nominal</p>
-                    <h4 class="fw-bold text-primary mb-3">Rp {{ number_format($bill->amount ?? 0, 0, ',', '.') }}</h4>
-                    
-                    <p class="text-muted mb-0">Status: 
-                        @if($bill->status == 'unpaid')
-                            <span class="badge bg-warning text-dark">Belum Bayar</span>
+            <div class="dn-checkout-grid">
+                <div class="dn-card">
+                    <div class="dn-card-head">
+                        <h2>Ringkasan Tagihan</h2>
+                        @if($bill->status == 'paid')
+                            <span class="dn-badge dn-badge-success">Lunas</span>
                         @else
-                            <span class="badge bg-success">Sudah Lunas</span>
+                            <span class="dn-badge dn-badge-warning">Belum Bayar</span>
                         @endif
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- BAGIAN FORM PEMBAYARAN -->
-        <div class="col-md-7 mb-4">
-            <div class="card h-100">
-                <div class="card-header py-3">Pilih Metode Pembayaran</div>
-                <div class="card-body py-4">
-                    @if($bill->status == 'paid')
-                        <div class="alert alert-success text-center h-100 d-flex flex-column justify-content-center align-items-center">
-                            <i class='bx bx-check-circle fs-1 mb-2'></i>
-                            <h5>Tagihan ini sudah lunas.</h5>
-                            <p class="mb-0">Terima kasih atas pembayaran Anda.</p>
-                        </div>
-                    @else
-                        <form action="{{ route('public.payment.store', $bill->invoice_number) }}" method="POST">
-                            @csrf
-                            <div class="mb-4">
-                                <label class="form-label text-muted">Metode Pembayaran</label>
-                                <select name="method" class="form-select form-select-lg" required {{ empty($channels) ? 'disabled' : '' }}>
-                                    <option value="">-- Pilih Metode Pembayaran --</option>
-                                    @if(!empty($channels))
-                                        @foreach($channels as $channel)
-                                            @if(isset($channel['active']) && $channel['active'] == true)
-                                                <option value="{{ $channel['code'] }}">
-                                                    {{ $channel['name'] }}
-                                                </option>
-                                            @endif
-                                        @endforeach
-                                    @endif
-                                </select>
+                    </div>
+                    <div class="dn-card-body">
+                        <dl class="dn-meta-dl">
+                            <div>
+                                <dt>Nama Pelanggan</dt>
+                                <dd>{{ $bill->user ? $bill->user->name : 'Pelanggan DreamNet' }}</dd>
                             </div>
+                            <div>
+                                <dt>Tanggal Jatuh Tempo</dt>
+                                <dd class="dn-tabular">{{ \Carbon\Carbon::parse($bill->due_date)->format('d F Y') }}</dd>
+                            </div>
+                            <div>
+                                <dt>Total Tagihan</dt>
+                                <dd class="dn-tabular" style="font-family: var(--dn-font-display); font-size: 1.65rem; color: var(--dn-primary);">
+                                    Rp {{ number_format($bill->amount ?? 0, 0, ',', '.') }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
 
-                            <button type="submit" class="btn btn-primary btn-lg w-100" {{ empty($channels) ? 'disabled' : '' }}>
-                                <i class='bx bx-credit-card me-1'></i> Bayar Sekarang
-                            </button>
-                        </form>
-                    @endif
+                <div class="dn-card">
+                    <div class="dn-card-head">
+                        <h2>Pilih Metode Pembayaran</h2>
+                    </div>
+                    <div class="dn-card-body">
+                        @if($bill->status == 'paid')
+                            <div class="dn-alert dn-alert-success" role="status" style="margin-bottom: 20px;">
+                                <div>
+                                    <strong>Tagihan ini sudah lunas.</strong>
+                                    <p style="margin: 4px 0 0 0;">Terima kasih telah menyelesaikan pembayaran tagihan internet DreamNet Anda.</p>
+                                </div>
+                            </div>
+                            <a href="{{ url('/') }}" class="dn-btn dn-btn-outline dn-btn-block">Kembali ke Beranda</a>
+                        @else
+                            <form action="{{ route('public.payment.store', $bill->invoice_number) }}" method="POST">
+                                @csrf
+                                <div class="dn-field">
+                                    <label for="payment-method" class="dn-label">Metode Pembayaran (Virtual Account / QRIS)</label>
+                                    <select id="payment-method" name="method" class="dn-select" required {{ empty($channels) ? 'disabled' : '' }}>
+                                        <option value="">Pilih metode pembayaran</option>
+                                        @if(!empty($channels))
+                                            @foreach($channels as $channel)
+                                                @if(isset($channel['active']) && $channel['active'] == true)
+                                                    <option value="{{ $channel['code'] }}">{{ $channel['name'] }}</option>
+                                                @endif
+                                            @endforeach
+                                        @endif
+                                    </select>
+                                    <p class="dn-field-hint">Setelah klik lanjutkan, Anda akan diarahkan ke halaman instruksi pembayaran resmi Tripay.</p>
+                                </div>
+
+                                <button type="submit" class="dn-btn dn-btn-primary dn-btn-block" {{ empty($channels) ? 'disabled' : '' }}>
+                                    Lanjutkan ke Pembayaran
+                                </button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    <div class="text-center mt-3 text-muted">
-        <small>&copy; {{ date('Y') }} Layanan Internet WiFi. Dilindungi dengan sistem keamanan yang terenkripsi.</small>
-    </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+            <div style="margin-top: 20px;">
+                <a href="{{ url('/') }}" class="dn-btn dn-btn-outline">Kembali ke Beranda</a>
+            </div>
+        </div>
+    </section>
+@endsection

@@ -3,9 +3,10 @@
 @section('content')
 <div class="row">
     <div class="col-md-8 mx-auto">
+        <h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Jaringan /</span> Broadcast Gangguan</h1>
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Kirim Broadcast Gangguan Jaringan</h5>
+                <h2 class="h5 mb-0">Kirim Broadcast Gangguan Jaringan</h2>
             </div>
             <div class="card-body">
                 @if(session('success'))

@@ -29,7 +29,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // --- TAMBAHAN KITA: Cek Role Setelah Login ---
-        if ($request->user()->role === 'admin') {
+        if (in_array($request->user()->role, ['admin', 'viewer'], true)) {
             return redirect()->intended('/admin/dashboard');
         }
 

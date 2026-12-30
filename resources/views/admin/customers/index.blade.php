@@ -1,7 +1,7 @@
 @extends('layouts.admin_master')
 
 @section('content')
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Manajemen /</span> Data Pelanggan</h4>
+<h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Manajemen /</span> Data Pelanggan</h1>
 
 @if(session('success'))
     <div class="alert alert-success alert-dismissible" role="alert">
@@ -50,8 +50,8 @@
             </select>
 
             @if(request('search') || request('status') || request('nas'))
-                <a href="{{ route('admin.pelanggan.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filter">
-                    <i class="bx bx-reset"></i>
+                <a href="{{ route('admin.pelanggan.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filter" aria-label="Reset filter pencarian">
+                    <i class="bx bx-reset" aria-hidden="true"></i>
                 </a>
             @endif
         </form>
@@ -137,16 +137,16 @@
                         </td>
                         <td>
                             <!-- Tombol Edit -->
-                            <button type="button" class="btn btn-sm btn-icon btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalEdit{{ $customer->id }}" title="Edit">
-                                <i class="bx bx-edit-alt"></i>
+                            <button type="button" class="btn btn-sm btn-icon btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalEdit{{ $customer->id }}" title="Edit {{ $customer->name }}" aria-label="Edit pelanggan {{ $customer->name }}">
+                                <i class="bx bx-edit-alt" aria-hidden="true"></i>
                             </button>
 
                             <!-- Tombol Hapus -->
                             <form action="{{ route('admin.pelanggan.destroy', $customer->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus pelanggan ini?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Hapus">
-                                    <i class="bx bx-trash"></i>
+                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Hapus {{ $customer->name }}" aria-label="Hapus pelanggan {{ $customer->name }}">
+                                    <i class="bx bx-trash" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </td>

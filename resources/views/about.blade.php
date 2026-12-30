@@ -1,47 +1,48 @@
 @extends('layouts.frontend')
 
+@section('title', 'Tentang Kami | DreamNet Indonesia')
+@section('meta_description', 'Profil DreamNet Indonesia (CV Laju Bersama Makmur), penyedia layanan internet fiber optik di Makassar.')
+
 @section('content')
-<div class="container py-5 mt-5">
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-5 text-center">
-            <h1 class="mb-4 fw-bold text-primary">Tentang Kami</h1>
-            <p class="lead text-muted mb-5">DreamNet Indonesia adalah penyedia layanan internet (ISP) yang berdedikasi untuk memberikan koneksi tercepat dan stabil untuk keluarga dan bisnis Anda.</p>
+    <section class="dn-page-banner">
+        <div class="dn-container">
+            <h1>Tentang DreamNet Indonesia</h1>
+            <p>
+                Dikelola oleh CV Laju Bersama Makmur di Makassar, kami menyediakan layanan internet fiber optik dengan tarif jelas untuk rumah tangga dan bisnis.
+            </p>
+        </div>
+    </section>
 
-            <div class="row text-start mt-4">
-                <div class="col-md-6 mb-4">
-                    <h4 class="fw-bold"><i class="bx bx-rocket text-primary me-2"></i> Misi Kami</h4>
-                    <p>Menghadirkan layanan internet yang terjangkau, cepat, dan tanpa batas untuk mendukung digitalisasi masyarakat hingga ke pelosok daerah.</p>
-                </div>
-                <div class="col-md-6 mb-4">
-                    <h4 class="fw-bold"><i class="bx bx-shield-quarter text-primary me-2"></i> Visi Kami</h4>
-                    <p>Menjadi pelopor penyedia layanan telekomunikasi yang paling andal dengan tingkat kepuasan pelanggan tertinggi di Indonesia.</p>
-                </div>
-            </div>
+    <section class="dn-prose-section">
+        <div class="dn-container">
+            <div class="dn-prose-card">
+                <h2>Fokus Layanan Kami</h2>
+                <p>
+                    DreamNet Indonesia berfokus pada keandalan koneksi harian: pemasangan yang rapi, kecepatan yang konsisten tanpa pembatasan FUP, serta kemudahan pengelolaan tagihan bulanan secara daring.
+                </p>
 
-            <hr class="my-5">
+                <h2>Misi</h2>
+                <p>
+                    Menghadirkan akses internet fiber yang stabil dan terjangkau untuk mendukung pekerjaan, pendidikan, dan aktivitas digital masyarakat hingga ke area pemukiman dan usaha di Makassar.
+                </p>
 
-            <h4 class="fw-bold mb-4">Layanan Unggulan</h4>
-            <div class="row text-start">
-                <div class="col-md-4 mb-3">
-                    <div class="p-4 bg-light rounded">
-                        <h6 class="fw-bold">Koneksi Fiber Optic</h6>
-                        <p class="small mb-0">Teknologi serat optik terbaru untuk kestabilan ping dan kecepatan unduh.</p>
-                    </div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <div class="p-4 bg-light rounded">
-                        <h6 class="fw-bold">Dukungan 24/7</h6>
-                        <p class="small mb-0">Tim teknisi kami selalu siap membantu masalah Anda kapan saja.</p>
-                    </div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <div class="p-4 bg-light rounded">
-                        <h6 class="fw-bold">Pembayaran Mudah</h6>
-                        <p class="small mb-0">Sistem penagihan otomatis dengan dukungan Virtual Account dan QRIS.</p>
-                    </div>
+                <h2>Visi</h2>
+                <p>
+                    Menjadi penyedia layanan internet lokal yang dipercaya karena ketepatan respon teknisi, transparansi tagihan, dan kestabilan jaringan jangka panjang.
+                </p>
+
+                <h2>Tiga Pilar Operasional</h2>
+                <ul>
+                    <li><strong>Infrastruktur Fiber Optik:</strong> Menggunakan jalur serat optik untuk menjaga kestabilan ping dan kecepatan unduh harian.</li>
+                    <li><strong>Dukungan Teknisi Lokal:</strong> Pelanggan dapat membuat laporan gangguan lewat portal akun atau langsung menghubungi admin via WhatsApp.</li>
+                    <li><strong>Penagihan Terintegrasi:</strong> Tagihan bulanan dapat diperiksa secara terbuka dan dibayar melalui Virtual Account maupun QRIS.</li>
+                </ul>
+
+                <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px;">
+                    <a href="{{ url('/#section-pricing1') }}" class="dn-btn dn-btn-primary">Lihat Pilihan Paket</a>
+                    <a href="https://wa.me/6285256486282" target="_blank" rel="noopener noreferrer" class="dn-btn dn-btn-outline">Hubungi Admin</a>
                 </div>
             </div>
         </div>
-    </div>
-</div>
+    </section>
 @endsection

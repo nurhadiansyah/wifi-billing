@@ -1,7 +1,7 @@
 @extends('layouts.admin_master')
 
 @section('content')
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Manajemen /</span> Paket WiFi</h4>
+<h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Manajemen /</span> Paket WiFi</h1>
 
 <!-- Notifikasi Sukses -->
 @if(session('success'))
@@ -41,16 +41,16 @@
                         <td>{{ $package->description ?? '-' }}</td>
                         <td>
                             <!-- Tombol Edit -->
-                            <button type="button" class="btn btn-sm btn-icon btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalEditPaket{{ $package->id }}" title="Edit">
-                                <i class="bx bx-edit-alt"></i>
+                            <button type="button" class="btn btn-sm btn-icon btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalEditPaket{{ $package->id }}" title="Edit {{ $package->name }}" aria-label="Edit paket {{ $package->name }}">
+                                <i class="bx bx-edit-alt" aria-hidden="true"></i>
                             </button>
 
                             <!-- Tombol Hapus -->
                             <form action="{{ route('admin.paket.destroy', $package->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus paket ini?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Hapus">
-                                    <i class="bx bx-trash"></i>
+                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Hapus {{ $package->name }}" aria-label="Hapus paket {{ $package->name }}">
+                                    <i class="bx bx-trash" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </td>

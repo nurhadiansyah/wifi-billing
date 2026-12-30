@@ -1,0 +1,689 @@
+/* ==========================================================================
+   DreamNet Portal Theme Layer (Admin & Client Shell)
+   Replaces generic Sneat starter palette (#696cff) with verified DreamNet
+   Deep Signal Navy / Cobalt / Fiber Cyan tokens across Light and Dark modes.
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+    --dn-p-bg: #F4F7FB;
+    --dn-p-surface: #FFFFFF;
+    --dn-p-surface-subtle: #EDF2F8;
+    --dn-p-sidebar: #0A1D3D;
+    --dn-p-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --dn-p-sidebar-active-bg: rgba(56, 189, 248, 0.14);
+    --dn-p-sidebar-ink: #CBD8EA;
+    --dn-p-sidebar-ink-strong: #FFFFFF;
+    --dn-p-sidebar-muted: #93ACC9;
+
+    --dn-p-ink: #0A1D3D;
+    --dn-p-ink-muted: #475569;
+    --dn-p-primary: #004CC7;
+    --dn-p-primary-hover: #003B9E;
+    --dn-p-accent: #026AA2;
+    --dn-p-cyan: #38BDF8;
+
+    --dn-p-border: #CBD5E1;
+    --dn-p-border-input: #64748B;
+    --dn-p-focus: #004CC7;
+
+    --dn-p-success-bg: #E6F6EE;
+    --dn-p-success-ink: #0F6B43;
+    --dn-p-warning-bg: #FEF3C7;
+    --dn-p-warning-ink: #854D0E;
+    --dn-p-danger-bg: #FEE2E2;
+    --dn-p-danger-ink: #B91C1C;
+    --dn-p-info-bg: #E0F2FE;
+    --dn-p-info-ink: #075985;
+}
+
+[data-theme="dark"] {
+    --dn-p-bg: #071226;
+    --dn-p-surface: #0D1E3A;
+    --dn-p-surface-subtle: #13294D;
+    --dn-p-sidebar: #050E1E;
+    --dn-p-sidebar-hover: rgba(255, 255, 255, 0.07);
+    --dn-p-sidebar-active-bg: rgba(56, 189, 248, 0.16);
+    --dn-p-sidebar-ink: #B4C5DC;
+    --dn-p-sidebar-ink-strong: #F1F5F9;
+    --dn-p-sidebar-muted: #8FA8C8;
+
+    --dn-p-ink: #F1F5F9;
+    --dn-p-ink-muted: #B4C5DC;
+    --dn-p-primary: #1D63DB;
+    --dn-p-primary-hover: #1A56C4;
+    --dn-p-accent: #5CC8FF;
+    --dn-p-cyan: #38BDF8;
+
+    --dn-p-border: #223A61;
+    --dn-p-border-input: #5B7DB1;
+    --dn-p-focus: #38BDF8;
+
+    --dn-p-success-bg: #0A3024;
+    --dn-p-success-ink: #6EE7B7;
+    --dn-p-warning-bg: #3B2809;
+    --dn-p-warning-ink: #FCD34D;
+    --dn-p-danger-bg: #3B1014;
+    --dn-p-danger-ink: #FCA5A5;
+    --dn-p-info-bg: #0C2D48;
+    --dn-p-info-ink: #7DD3FC;
+}
+
+/* Base Pointer Layer & Focus Rings (R-32, R-39) */
+body.dn-portal a[href],
+body.dn-portal button,
+body.dn-portal summary,
+body.dn-portal select,
+body.dn-portal label[for],
+body.dn-portal label:has(> input[type="checkbox"], > input[type="radio"]),
+body.dn-portal [role="button"],
+body.dn-portal input[type="checkbox"],
+body.dn-portal input[type="radio"],
+body.dn-portal input[type="submit"] {
+    cursor: pointer;
+}
+
+body.dn-portal :disabled,
+body.dn-portal [aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+body.dn-portal :focus-visible {
+    outline: 3px solid var(--dn-p-focus) !important;
+    outline-offset: 2px;
+}
+
+.dn-skip-link {
+    position: absolute;
+    top: -100px;
+    left: 16px;
+    z-index: 1200;
+    background: #0A1D3D;
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    border: 2px solid #38BDF8;
+}
+.dn-skip-link:focus {
+    top: 14px;
+}
+
+body.dn-portal {
+    background-color: var(--dn-p-bg) !important;
+    color: var(--dn-p-ink) !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
+
+body.dn-portal h1,
+body.dn-portal h2,
+body.dn-portal h3,
+body.dn-portal h4,
+body.dn-portal h5,
+body.dn-portal .card-title,
+body.dn-portal .card-header {
+    font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: var(--dn-p-ink);
+}
+
+.dn-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   DESIGNED NAVIGATION SHELL (Grouped, active marker survives rail collapse)
+   ========================================================================== */
+body.dn-portal #layout-menu.bg-menu-theme {
+    background-color: var(--dn-p-sidebar) !important;
+    color: var(--dn-p-sidebar-ink) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none !important;
+    transition: width 0.2s ease, transform 0.22s ease;
+}
+
+body.dn-portal #layout-menu .app-brand {
+    height: 70px;
+    padding-inline: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dn-portal #layout-menu .app-brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #FFFFFF;
+    text-decoration: none;
+    min-height: 44px;
+}
+
+.dn-portal-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.dn-portal-brand-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: #FFFFFF;
+    white-space: nowrap;
+}
+
+.dn-portal-brand-role {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #38BDF8;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+body.dn-portal #layout-menu .menu-header {
+    color: var(--dn-p-sidebar-muted) !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 16px 20px 6px 20px !important;
+    margin: 0 !important;
+}
+
+body.dn-portal #layout-menu .menu-header::before {
+    display: none !important;
+}
+
+body.dn-portal #layout-menu .menu-item {
+    margin: 2px 10px;
+}
+
+body.dn-portal #layout-menu .menu-link {
+    min-height: 44px;
+    padding: 10px 12px !important;
+    border-radius: 8px;
+    color: var(--dn-p-sidebar-ink) !important;
+    font-weight: 500;
+    font-size: 0.92rem;
+    position: relative;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    margin: 0 !important;
+}
+
+body.dn-portal #layout-menu .menu-link:hover {
+    background-color: var(--dn-p-sidebar-hover) !important;
+    color: var(--dn-p-sidebar-ink-strong) !important;
+}
+
+body.dn-portal #layout-menu .menu-item.active > .menu-link {
+    background-color: var(--dn-p-sidebar-active-bg) !important;
+    color: var(--dn-p-sidebar-ink-strong) !important;
+    font-weight: 700;
+    border-left: 3.5px solid var(--dn-p-cyan);
+    padding-left: 9px !important;
+}
+
+/* Neutralize Sneat default active bullet dot so only our crisp cyan bar renders */
+body.dn-portal #layout-menu.menu-vertical .menu-item.active:not(.open) > .menu-link:not(.menu-toggle)::before,
+body.dn-portal #layout-menu.menu-vertical .menu-item.active > .menu-link::before,
+body.dn-portal #layout-menu .menu-item.active::before {
+    display: none !important;
+    content: none !important;
+    box-shadow: none !important;
+}
+
+body.dn-portal #layout-menu .menu-icon {
+    font-size: 1.2rem;
+    color: inherit;
+    flex-shrink: 0;
+}
+
+/* Desktop Sidebar Rail Collapse (controlled via real button with aria-expanded) */
+@media (min-width: 1200px) {
+    html.dn-rail-collapsed body.dn-portal #layout-menu {
+        width: 78px !important;
+    }
+    html.dn-rail-collapsed body.dn-portal .layout-page {
+        padding-left: 78px !important;
+    }
+    html.dn-rail-collapsed body.dn-portal .dn-portal-brand-text,
+    html.dn-rail-collapsed body.dn-portal #layout-menu .menu-header,
+    html.dn-rail-collapsed body.dn-portal #layout-menu .menu-link-label {
+        display: none !important;
+    }
+    html.dn-rail-collapsed body.dn-portal #layout-menu .app-brand {
+        justify-content: center;
+        padding-inline: 8px;
+    }
+    html.dn-rail-collapsed body.dn-portal #layout-menu .menu-item {
+        margin: 4px 8px;
+    }
+    html.dn-rail-collapsed body.dn-portal #layout-menu .menu-link {
+        justify-content: center;
+        padding-inline: 0 !important;
+    }
+    html.dn-rail-collapsed body.dn-portal #layout-menu .menu-icon {
+        margin-right: 0 !important;
+    }
+}
+
+/* Close button inside sidebar (mobile) */
+.dn-sidebar-close-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Top Navbar */
+body.dn-portal #layout-navbar.bg-navbar-theme {
+    background-color: var(--dn-p-surface) !important;
+    color: var(--dn-p-ink) !important;
+    border: 1px solid var(--dn-p-border);
+    box-shadow: none !important;
+    border-radius: 10px;
+    min-height: 62px;
+}
+
+.dn-topbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background-color: var(--dn-p-surface-subtle);
+    color: var(--dn-p-ink);
+    border: 1px solid var(--dn-p-border);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dn-topbar-btn:hover {
+    border-color: var(--dn-p-border-input);
+}
+
+.dn-avatar-initials {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background-color: var(--dn-p-primary);
+    color: #FFFFFF;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Cards, Tables, Modals, Forms in Light & Dark Mode (R-34) */
+body.dn-portal .card {
+    background-color: var(--dn-p-surface) !important;
+    color: var(--dn-p-ink) !important;
+    border: 1px solid var(--dn-p-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+
+body.dn-portal .card-header {
+    background-color: var(--dn-p-surface) !important;
+    border-bottom: 1px solid var(--dn-p-border) !important;
+    color: var(--dn-p-ink) !important;
+    font-weight: 700;
+}
+
+body.dn-portal .text-muted,
+body.dn-portal .form-text {
+    color: var(--dn-p-ink-muted) !important;
+}
+
+body.dn-portal .text-primary {
+    color: var(--dn-p-primary) !important;
+}
+
+[data-theme="dark"] body.dn-portal .text-primary {
+    color: var(--dn-p-accent) !important;
+}
+
+body.dn-portal .table {
+    color: var(--dn-p-ink) !important;
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--dn-p-ink);
+    --bs-table-hover-color: var(--dn-p-ink);
+    --bs-table-hover-bg: var(--dn-p-surface-subtle);
+    --bs-table-border-color: var(--dn-p-border);
+}
+
+body.dn-portal .table thead th {
+    background-color: var(--dn-p-surface-subtle) !important;
+    color: var(--dn-p-ink-muted) !important;
+    border-bottom: 1px solid var(--dn-p-border) !important;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+body.dn-portal .table td,
+body.dn-portal .table th {
+    border-color: var(--dn-p-border) !important;
+    vertical-align: middle;
+}
+
+/* Primary Buttons aligned with DreamNet Cobalt (replacing Sneat #696cff) */
+body.dn-portal .btn {
+    border-radius: 8px;
+    font-weight: 600;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+body.dn-portal .btn-sm {
+    min-height: 36px;
+}
+
+body.dn-portal .btn-primary {
+    background-color: var(--dn-p-primary) !important;
+    border-color: var(--dn-p-primary) !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+body.dn-portal .btn-primary:hover {
+    background-color: var(--dn-p-primary-hover) !important;
+    border-color: var(--dn-p-primary-hover) !important;
+}
+
+body.dn-portal .btn-outline-secondary {
+    color: var(--dn-p-ink) !important;
+    border-color: var(--dn-p-border-input) !important;
+}
+
+body.dn-portal .btn-outline-secondary:hover {
+    background-color: var(--dn-p-surface-subtle) !important;
+    color: var(--dn-p-ink) !important;
+}
+
+/* Inputs, Selects, Textareas */
+body.dn-portal .form-control,
+body.dn-portal .form-select,
+body.dn-portal .input-group-text {
+    background-color: var(--dn-p-surface) !important;
+    color: var(--dn-p-ink) !important;
+    border-color: var(--dn-p-border-input) !important;
+    border-radius: 6px;
+}
+
+body.dn-portal .form-control::placeholder {
+    color: var(--dn-p-ink-muted) !important;
+    opacity: 0.85;
+}
+
+body.dn-portal .form-label,
+body.dn-portal .form-check-label {
+    color: var(--dn-p-ink) !important;
+    font-weight: 600;
+}
+
+/* Dropdowns & Modals */
+body.dn-portal .dropdown-menu {
+    background-color: var(--dn-p-surface) !important;
+    border: 1px solid var(--dn-p-border) !important;
+    color: var(--dn-p-ink) !important;
+    border-radius: 10px;
+}
+
+body.dn-portal .dropdown-item {
+    color: var(--dn-p-ink) !important;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+}
+
+body.dn-portal .dropdown-item:hover,
+body.dn-portal .dropdown-item:focus {
+    background-color: var(--dn-p-surface-subtle) !important;
+    color: var(--dn-p-ink) !important;
+}
+
+body.dn-portal .dropdown-divider {
+    border-color: var(--dn-p-border) !important;
+}
+
+body.dn-portal .modal-content {
+    background-color: var(--dn-p-surface) !important;
+    color: var(--dn-p-ink) !important;
+    border: 1px solid var(--dn-p-border) !important;
+    border-radius: 14px !important;
+}
+
+body.dn-portal .modal-header,
+body.dn-portal .modal-footer {
+    border-color: var(--dn-p-border) !important;
+}
+
+[data-theme="dark"] body.dn-portal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* Accessible High-Contrast Status Badges (Light & Dark) */
+body.dn-portal .badge {
+    border-radius: 4px;
+    font-weight: 700;
+    padding: 0.42em 0.68em;
+    letter-spacing: 0.01em;
+}
+
+body.dn-portal .bg-label-success,
+body.dn-portal .dn-status-success {
+    background-color: var(--dn-p-success-bg) !important;
+    color: var(--dn-p-success-ink) !important;
+}
+
+body.dn-portal .bg-label-warning,
+body.dn-portal .dn-status-warning {
+    background-color: var(--dn-p-warning-bg) !important;
+    color: var(--dn-p-warning-ink) !important;
+}
+
+body.dn-portal .bg-label-danger,
+body.dn-portal .dn-status-danger {
+    background-color: var(--dn-p-danger-bg) !important;
+    color: var(--dn-p-danger-ink) !important;
+}
+
+body.dn-portal .bg-label-info,
+body.dn-portal .bg-label-primary,
+body.dn-portal .dn-status-info {
+    background-color: var(--dn-p-info-bg) !important;
+    color: var(--dn-p-info-ink) !important;
+}
+
+/* Alerts in Dark & Light */
+body.dn-portal .alert-success {
+    background-color: var(--dn-p-success-bg) !important;
+    color: var(--dn-p-success-ink) !important;
+    border-color: var(--dn-p-success-ink) !important;
+}
+
+body.dn-portal .alert-danger {
+    background-color: var(--dn-p-danger-bg) !important;
+    color: var(--dn-p-danger-ink) !important;
+    border-color: var(--dn-p-danger-ink) !important;
+}
+
+body.dn-portal .alert-info {
+    background-color: var(--dn-p-info-bg) !important;
+    color: var(--dn-p-info-ink) !important;
+    border-color: var(--dn-p-info-ink) !important;
+}
+
+/* Pagination */
+body.dn-portal .page-link {
+    background-color: var(--dn-p-surface) !important;
+    border-color: var(--dn-p-border) !important;
+    color: var(--dn-p-ink) !important;
+    min-width: 38px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.dn-portal .page-item.active .page-link {
+    background-color: var(--dn-p-primary) !important;
+    border-color: var(--dn-p-primary) !important;
+    color: #FFFFFF !important;
+}
+
+/* Accordion (Client Payment Instructions) */
+body.dn-portal .accordion-item,
+body.dn-portal .accordion-button {
+    background-color: var(--dn-p-surface) !important;
+    color: var(--dn-p-ink) !important;
+    border-color: var(--dn-p-border) !important;
+}
+
+/* Select2 Dark Mode Support */
+[data-theme="dark"] .select2-container--bootstrap-5 .select2-selection,
+[data-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown,
+[data-theme="dark"] .select2-container--bootstrap-5 .select2-search__field {
+    background-color: var(--dn-p-surface) !important;
+    color: var(--dn-p-ink) !important;
+    border-color: var(--dn-p-border-input) !important;
+}
+
+[data-theme="dark"] .select2-container--bootstrap-5 .select2-selection__rendered {
+    color: var(--dn-p-ink) !important;
+}
+
+/* ==========================================================================
+   DECISION-FIRST DASHBOARD COMPONENTS (Asymmetric Hierarchy)
+   ========================================================================== */
+.dn-ops-hero {
+    background-color: #0A1D3D;
+    color: #FFFFFF;
+    border-radius: 12px;
+    padding: clamp(20px, 3vw, 28px);
+    border-left: 5px solid #38BDF8;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.dn-ops-hero h1 {
+    color: #FFFFFF !important;
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    font-weight: 800;
+    margin: 0 0 6px 0;
+}
+
+.dn-ops-hero p {
+    color: #CBD8EA;
+    margin: 0;
+    font-size: 0.94rem;
+}
+
+.dn-ops-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Asymmetric KPI Layout: 2 Primary Financial Cards + 2 Compact Operational Counters */
+.dn-kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+@media (min-width: 768px) {
+    .dn-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1180px) {
+    .dn-kpi-grid {
+        grid-template-columns: 1.35fr 1.35fr 0.95fr 0.95fr;
+    }
+}
+
+.dn-kpi-card {
+    background-color: var(--dn-p-surface);
+    border: 1px solid var(--dn-p-border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dn-kpi-card.is-priority {
+    border-top: 3px solid var(--dn-p-primary);
+}
+
+.dn-kpi-card.is-alert {
+    border-top: 3px solid var(--dn-p-danger-ink);
+}
+
+.dn-kpi-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--dn-p-ink-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dn-kpi-value {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(1.4rem, 2.2vw, 1.85rem);
+    font-weight: 800;
+    color: var(--dn-p-ink);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.dn-kpi-meta {
+    font-size: 0.84rem;
+    color: var(--dn-p-ink-muted);
+}
+
+.dn-empty-state {
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--dn-p-ink-muted);
+}
+
+.dn-empty-state p {
+    margin: 0 0 12px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

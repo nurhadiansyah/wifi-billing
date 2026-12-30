@@ -1,7 +1,7 @@
 @extends('layouts.admin_master')
 
 @section('content')
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Tagihan /</span> Instruksi Pembayaran</h4>
+<h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Tagihan /</span> Instruksi Pembayaran</h1>
 
 <div class="card mb-4">
     <h5 class="card-header">Detail Transaksi Tripay</h5>

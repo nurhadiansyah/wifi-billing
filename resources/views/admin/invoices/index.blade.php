@@ -5,7 +5,7 @@
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
 
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Manajemen /</span> Tagihan Pelanggan</h4>
+<h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Manajemen /</span> Tagihan Pelanggan</h1>
 
 @if(session('success'))
     <div class="alert alert-success alert-dismissible" role="alert">
@@ -52,8 +52,8 @@
             </select>
 
             @if(request('search') || request('status'))
-                <a href="{{ route('admin.tagihan.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filter">
-                    <i class="bx bx-reset"></i>
+                <a href="{{ route('admin.tagihan.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filter" aria-label="Reset filter tagihan">
+                    <i class="bx bx-reset" aria-hidden="true"></i>
                 </a>
             @endif
         </form>
@@ -87,35 +87,35 @@
                         </td>
                         <td>
                             @if($invoice->status == 'unpaid')
-                                <button type="button" class="btn btn-sm btn-icon btn-outline-dark" onclick="copyPaymentLink('{{ route('public.payment.checkout', $invoice->invoice_number) }}')" title="Copy Link Pembayaran">
-                                    <i class="bx bx-qr"></i>
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" onclick="copyPaymentLink('{{ route('public.payment.checkout', $invoice->invoice_number) }}', this)" title="Salin Link Pembayaran" aria-label="Salin link pembayaran {{ $invoice->invoice_number }}">
+                                    <i class="bx bx-qr" aria-hidden="true"></i>
                                 </button>
 
                                 <form action="{{ route('admin.tagihan.wa', $invoice->id) }}" method="POST" class="d-inline">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-info" title="Kirim WA Pengingat">
-                                        <i class="bx bxl-whatsapp"></i>
+                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-info" title="Kirim WA Pengingat" aria-label="Kirim pengingat WhatsApp untuk {{ $invoice->invoice_number }}">
+                                        <i class="bx bxl-whatsapp" aria-hidden="true"></i>
                                     </button>
                                 </form>
 
                                 <form action="{{ route('admin.tagihan.paid', $invoice->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('PUT')
-                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-success" title="Tandai Lunas">
-                                        <i class="bx bx-check"></i>
+                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-success" title="Tandai Lunas" aria-label="Tandai lunas {{ $invoice->invoice_number }}">
+                                        <i class="bx bx-check" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             @endif
 
-                            <button type="button" class="btn btn-sm btn-icon btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditTagihan{{ $invoice->id }}" title="Edit">
-                                <i class="bx bx-edit"></i>
+                            <button type="button" class="btn btn-sm btn-icon btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditTagihan{{ $invoice->id }}" title="Edit Tagihan" aria-label="Edit tagihan {{ $invoice->invoice_number }}">
+                                <i class="bx bx-edit" aria-hidden="true"></i>
                             </button>
 
                             <form action="{{ route('admin.tagihan.destroy', $invoice->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus tagihan ini?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Hapus">
-                                    <i class="bx bx-trash"></i>
+                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Hapus Tagihan" aria-label="Hapus tagihan {{ $invoice->invoice_number }}">
+                                    <i class="bx bx-trash" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </td>
@@ -260,15 +260,40 @@
         });
     });
 
-    function copyPaymentLink(url) {
-        var tempInput = document.createElement("input");
-        tempInput.style = "position: absolute; left: -1000px; top: -1000px";
-        tempInput.value = url;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand("copy");
-        document.body.removeChild(tempInput);
-        alert("Link pembayaran berhasil disalin!\n" + url);
+    function copyPaymentLink(url, btn) {
+        var done = function () {
+            if (btn) {
+                var prev = btn.getAttribute('title');
+                btn.setAttribute('title', 'Link disalin');
+                setTimeout(function () { btn.setAttribute('title', prev || 'Salin Link Pembayaran'); }, 2000);
+            }
+            var live = document.getElementById('copy-status-live');
+            if (!live) {
+                live = document.createElement('div');
+                live.id = 'copy-status-live';
+                live.setAttribute('role', 'status');
+                live.setAttribute('aria-live', 'polite');
+                live.className = 'alert alert-success position-fixed bottom-0 end-0 m-3 shadow';
+                live.style.zIndex = '1080';
+                document.body.appendChild(live);
+            }
+            live.textContent = 'Link pembayaran disalin ke clipboard.';
+            live.hidden = false;
+            setTimeout(function () { live.hidden = true; }, 2600);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done);
+        } else {
+            var tempInput = document.createElement("input");
+            tempInput.style = "position: absolute; left: -1000px; top: -1000px";
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            done();
+        }
     }
 </script>
 @endsection

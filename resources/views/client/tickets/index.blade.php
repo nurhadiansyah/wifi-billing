@@ -1,7 +1,7 @@
 @extends('layouts.admin_master')
 
 @section('content')
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Menu Utama /</span> Pusat Bantuan</h4>
+<h1 class="h4 fw-bold py-3 mb-4"><span class="text-muted fw-light">Menu Utama /</span> Pusat Bantuan</h1>
 
 @if(session('success'))
     <div class="alert alert-success alert-dismissible" role="alert">
@@ -42,7 +42,7 @@
                             @if($ticket->status == 'pending')
                                 <span class="badge bg-label-warning"><i class="bx bx-time-five"></i> Menunggu Respon</span>
                             @elseif($ticket->status == 'proses')
-                                <span class="badge bg-label-info"><i class="bx bx-cog bx-spin"></i> Sedang Diproses</span>
+                                <span class="badge bg-label-info"><i class="bx bx-wrench" aria-hidden="true"></i> Sedang Diproses</span>
                             @elseif($ticket->status == 'selesai')
                                 <span class="badge bg-label-success"><i class="bx bx-check-double"></i> Selesai</span>
                             @endif
