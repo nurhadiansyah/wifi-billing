@@ -80,7 +80,8 @@ class CustomerImportTest extends TestCase
              . "3,st_isolir,p3,15Mbps,NAS-1,150000,10/01/2026,20,User Isolir,08120003,Makassar,Isolir\n"
              . "4,st_nonaktif,p4,15Mbps,NAS-1,150000,10/01/2026,20,User Nonaktif,08120004,Makassar,Non-Aktif\n"
              . "5,st_active,p5,15Mbps,NAS-1,150000,10/01/2026,20,User Active,08120005,Makassar,ACTIVE\n"
-             . "6,st_kosong,p6,15Mbps,NAS-1,150000,10/01/2026,20,User Kosong,08120006,Makassar,\n";
+             . "6,st_terminate,p6,15Mbps,NAS-1,150000,10/01/2026,20,User Terminate,08120006,Makassar,terminate\n"
+             . "7,st_kosong,p7,15Mbps,NAS-1,150000,10/01/2026,20,User Kosong,08120007,Makassar,\n";
 
         $file = UploadedFile::fake()->createWithContent('status-import.csv', $csv);
 
@@ -97,6 +98,7 @@ class CustomerImportTest extends TestCase
         $this->assertSame('diisolir', User::where('router_user', 'st_isolir')->value('status'));
         $this->assertSame('diisolir', User::where('router_user', 'st_nonaktif')->value('status'));
         $this->assertSame('aktif', User::where('router_user', 'st_active')->value('status'));
+        $this->assertSame('diisolir', User::where('router_user', 'st_terminate')->value('status'));
         $this->assertSame('diisolir', User::where('router_user', 'st_kosong')->value('status'));
     }
 
