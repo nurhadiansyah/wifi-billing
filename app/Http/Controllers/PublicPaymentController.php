@@ -51,8 +51,8 @@ class PublicPaymentController extends Controller
         }
 
         // Ambil daftar metode pembayaran (Channels) dari Tripay
-        $apiKey = env('TRIPAY_API_KEY');
-        $mode = env('TRIPAY_MODE', 'sandbox');
+        $apiKey = config('services.tripay.api_key');
+        $mode = config('services.tripay.mode', 'sandbox');
         $baseUrl = $mode === 'production' ? 'https://tripay.co.id/api/' : 'https://tripay.co.id/api-sandbox/';
         
         $response = Http::withToken($apiKey)->get($baseUrl . 'merchant/payment-channel');
@@ -74,9 +74,9 @@ class PublicPaymentController extends Controller
                           ->where('status', 'unpaid')
                           ->firstOrFail();
 
-        $apiKey       = env('TRIPAY_API_KEY');
-        $privateKey   = env('TRIPAY_PRIVATE_KEY');
-        $merchantCode = env('TRIPAY_MERCHANT_CODE');
+        $apiKey       = config('services.tripay.api_key');
+        $privateKey   = config('services.tripay.private_key');
+        $merchantCode = config('services.tripay.merchant_code');
         $merchantRef  = $invoice->invoice_number; 
         $amount       = $invoice->amount;
 
@@ -108,7 +108,7 @@ class PublicPaymentController extends Controller
             'signature'      => $signature
         ];
 
-        $mode = env('TRIPAY_MODE', 'sandbox');
+        $mode = config('services.tripay.mode', 'sandbox');
         $baseUrl = $mode === 'production' ? 'https://tripay.co.id/api/' : 'https://tripay.co.id/api-sandbox/';
         
         $response = Http::withToken($apiKey)->post($baseUrl . 'transaction/create', $data);

@@ -25,8 +25,8 @@ class PaymentController extends Controller
         }
 
         // Ambil daftar metode pembayaran (Channels) dari Tripay
-        $apiKey = env('TRIPAY_API_KEY');
-        $mode = env('TRIPAY_MODE', 'sandbox');
+        $apiKey = config('services.tripay.api_key');
+        $mode = config('services.tripay.mode', 'sandbox');
         $baseUrl = $mode === 'production' ? 'https://tripay.co.id/api/' : 'https://tripay.co.id/api-sandbox/';
         
         // Memanggil API Tripay khusus untuk melihat daftar metode pembayaran
@@ -54,9 +54,9 @@ class PaymentController extends Controller
                           ->firstOrFail();
 
         // Ambil Kunci Rahasia
-        $apiKey       = env('TRIPAY_API_KEY');
-        $privateKey   = env('TRIPAY_PRIVATE_KEY');
-        $merchantCode = env('TRIPAY_MERCHANT_CODE');
+        $apiKey       = config('services.tripay.api_key');
+        $privateKey   = config('services.tripay.private_key');
+        $merchantCode = config('services.tripay.merchant_code');
         $merchantRef  = $invoice->invoice_number; 
         $amount       = $invoice->amount;
 
@@ -86,7 +86,7 @@ class PaymentController extends Controller
         ];
 
         // Tembak API Tripay Create Transaction!
-        $mode = env('TRIPAY_MODE', 'sandbox');
+        $mode = config('services.tripay.mode', 'sandbox');
         $baseUrl = $mode === 'production' ? 'https://tripay.co.id/api/' : 'https://tripay.co.id/api-sandbox/';
         
         $response = Http::withToken($apiKey)->post($baseUrl . 'transaction/create', $data);
@@ -128,7 +128,7 @@ class PaymentController extends Controller
     // =================================================================
     public function callback(Request $request)
     {
-        $privateKey = env('TRIPAY_PRIVATE_KEY');
+        $privateKey = (string) config('services.tripay.private_key');
         
         $callbackSignature = $request->header('x-callback-signature');
         $json = $request->getContent();
@@ -145,7 +145,6 @@ class PaymentController extends Controller
             \Log::error('Tripay Signature Mismatch', [
                 'expected' => $signature,
                 'received' => $callbackSignature,
-                'private_key_used' => $privateKey
             ]);
             return response()->json(['success' => false, 'message' => 'Invalid signature'], 400);
         }

@@ -14,7 +14,7 @@ class WhatsAppService
     {
         $setting = Setting::first();
 
-        $token = trim((string) ($setting?->whatsapp_api_token ?: env('FONNTE_TOKEN') ?: env('WA_API_TOKEN')));
+        $token = trim((string) ($setting?->whatsapp_api_token ?: config('services.fonnte.token')));
 
         return [
             'token' => $token,

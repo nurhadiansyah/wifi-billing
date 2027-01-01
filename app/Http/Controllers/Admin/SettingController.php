@@ -14,7 +14,7 @@ class SettingController extends Controller
         $setting = Setting::first() ?? new Setting();
 
         if (!$setting->exists) {
-            $setting->whatsapp_api_token = env('FONNTE_TOKEN') ?: env('WA_API_TOKEN');
+            $setting->whatsapp_api_token = config('services.fonnte.token');
         }
 
         return view('admin.settings.index', compact('setting'));
