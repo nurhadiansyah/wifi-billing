@@ -356,12 +356,19 @@
                 @csrf
                 <div class="modal-body">
                     <div class="alert alert-info">
-                        <strong>Perhatian:</strong> Pastikan baris pertama Excel Anda memiliki judul kolom persis seperti ini:<br>
-                        <code>no</code>, <code>user</code>, <code>password</code>, <code>profile</code>, <code>nas</code>, <code>Harga Paket</code>, <code>Tanggal Aktivasi</code>, <code>Tanggal Pembayaran</code>, <code>name</code>, <code>phone</code>, <code>address</code>
+                        <strong>Perhatian:</strong> Pastikan baris pertama Excel Anda memiliki judul kolom seperti ini:<br>
+                        <code>no</code>, <code>user</code>, <code>password</code>, <code>profile</code>, <code>nas</code>, <code>Harga Paket</code>, <code>Tanggal Aktivasi</code>, <code>Tanggal Pembayaran</code>, <code>name</code>, <code>phone</code>, <code>address</code>, <code>status</code> (opsional: <code>aktif</code> / <code>diisolir</code>)
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Upload File Excel (.xlsx / .csv)</label>
-                        <input type="file" name="file_excel" class="form-control" required accept=".xlsx, .xls, .csv">
+                        <label for="importDefaultStatus" class="form-label">Status Default (jika kolom <code>status</code> kosong)</label>
+                        <select id="importDefaultStatus" name="default_status" class="form-select">
+                            <option value="aktif" selected>Aktif</option>
+                            <option value="diisolir">Diisolir</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="importFileExcel" class="form-label">Upload File Excel (.xlsx / .csv)</label>
+                        <input id="importFileExcel" type="file" name="file_excel" class="form-control" required accept=".xlsx, .xls, .csv">
                     </div>
                 </div>
                 <div class="modal-footer">

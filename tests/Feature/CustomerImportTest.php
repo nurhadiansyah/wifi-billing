@@ -68,5 +68,54 @@ class CustomerImportTest extends TestCase
         $this->assertNotNull($user);
         $this->assertSame('Pelanggan Semicolon', $user->name);
         $this->assertSame('2026-01-10', $user->activation_date);
+        $this->assertSame('aktif', $user->status);
+    }
+
+    public function test_csv_import_reads_status_column_and_aliases_with_default_fallback(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $csv = "no,user,password,profile,nas,Harga Paket,Tanggal Aktivasi,Tanggal Pembayaran,name,phone,address,Status\n"
+             . "1,st_aktif,p1,15Mbps,NAS-1,150000,10/01/2026,20,User Aktif,08120001,Makassar,aktif\n"
+             . "2,st_diisolir,p2,15Mbps,NAS-1,150000,10/01/2026,20,User Diisolir,08120002,Makassar,diisolir\n"
+             . "3,st_isolir,p3,15Mbps,NAS-1,150000,10/01/2026,20,User Isolir,08120003,Makassar,Isolir\n"
+             . "4,st_nonaktif,p4,15Mbps,NAS-1,150000,10/01/2026,20,User Nonaktif,08120004,Makassar,Non-Aktif\n"
+             . "5,st_active,p5,15Mbps,NAS-1,150000,10/01/2026,20,User Active,08120005,Makassar,ACTIVE\n"
+             . "6,st_kosong,p6,15Mbps,NAS-1,150000,10/01/2026,20,User Kosong,08120006,Makassar,\n";
+
+        $file = UploadedFile::fake()->createWithContent('status-import.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post('/admin/pelanggan/import', [
+                'file_excel' => $file,
+                'default_status' => 'diisolir',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('aktif', User::where('router_user', 'st_aktif')->value('status'));
+        $this->assertSame('diisolir', User::where('router_user', 'st_diisolir')->value('status'));
+        $this->assertSame('diisolir', User::where('router_user', 'st_isolir')->value('status'));
+        $this->assertSame('diisolir', User::where('router_user', 'st_nonaktif')->value('status'));
+        $this->assertSame('aktif', User::where('router_user', 'st_active')->value('status'));
+        $this->assertSame('diisolir', User::where('router_user', 'st_kosong')->value('status'));
+    }
+
+    public function test_csv_import_applies_default_status_when_status_column_is_absent(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $csv = "no,user,password,profile,nas,Harga Paket,Tanggal Aktivasi,Tanggal Pembayaran,name,phone,address\n"
+             . "1,batch_isolir,p1,15Mbps,NAS-1,150000,10/01/2026,20,Batch Isolir,08120099,Makassar\n";
+
+        $file = UploadedFile::fake()->createWithContent('no-status-col.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post('/admin/pelanggan/import', [
+                'file_excel' => $file,
+                'default_status' => 'diisolir',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('diisolir', User::where('router_user', 'batch_isolir')->value('status'));
     }
 }

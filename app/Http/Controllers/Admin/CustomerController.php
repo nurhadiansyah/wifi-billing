@@ -147,6 +147,7 @@ class CustomerController extends Controller
     {
         $request->validate([
             'file_excel' => 'required|file|mimes:xlsx,xls,csv,txt',
+            'default_status' => 'nullable|in:aktif,diisolir',
         ]);
 
         @set_time_limit(120);
@@ -157,6 +158,7 @@ class CustomerController extends Controller
             return back()->withErrors(['file_excel' => 'Format file harus .xlsx, .xls, atau .csv.']);
         }
 
+        $defaultStatus = $request->input('default_status') ?: 'aktif';
         $berhasil = 0;
         $duplikat = 0;
         $namaDuplikat = [];
@@ -208,6 +210,7 @@ class CustomerController extends Controller
         DB::transaction(function () use (
             $reader,
             $defaultPasswordHash,
+            $defaultStatus,
             $now,
             $today,
             &$existingRouterUsers,
@@ -221,6 +224,7 @@ class CustomerController extends Controller
         ) {
             $reader->getRows()->each(function (array $rawRow) use (
                 $defaultPasswordHash,
+                $defaultStatus,
                 $now,
                 $today,
                 &$existingRouterUsers,
@@ -234,9 +238,12 @@ class CustomerController extends Controller
             ) {
                 // Trim header names and strip UTF-8 BOM if present
                 $row = [];
+                $lowerRow = [];
                 foreach ($rawRow as $k => $v) {
                     $cleanKey = trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $k));
-                    $row[$cleanKey] = is_string($v) ? trim($v) : $v;
+                    $cleanVal = is_string($v) ? trim($v) : $v;
+                    $row[$cleanKey] = $cleanVal;
+                    $lowerRow[strtolower($cleanKey)] = $cleanVal;
                 }
 
                 $router_user = isset($row['user']) && $row['user'] !== '' ? (string) $row['user'] : null;
@@ -248,6 +255,8 @@ class CustomerController extends Controller
                 $name = isset($row['name']) && $row['name'] !== '' ? (string) $row['name'] : null;
                 $phone = isset($row['phone']) && $row['phone'] !== '' ? (string) $row['phone'] : null;
                 $address = isset($row['address']) && $row['address'] !== '' ? (string) $row['address'] : null;
+                $rawStatus = $lowerRow['status'] ?? $lowerRow['status akun'] ?? $lowerRow['status layanan'] ?? null;
+                $status = $this->normalizeImportStatus($rawStatus, $defaultStatus);
 
                 if (empty($name) && empty($router_user)) {
                     return;
@@ -325,7 +334,7 @@ class CustomerController extends Controller
                     'tanggal_tagihan' => $tagihan_val,
                     'password' => $defaultPasswordHash,
                     'role' => 'client',
-                    'status' => 'aktif',
+                    'status' => $status,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -349,5 +358,55 @@ class CustomerController extends Controller
         }
 
         return back()->with('success', $pesan);
+    }
+
+    private function normalizeImportStatus(mixed $rawStatus, string $defaultStatus = 'aktif'): string
+    {
+        if ($rawStatus === null) {
+            return $defaultStatus;
+        }
+
+        $normalized = strtolower(trim((string) $rawStatus));
+        if ($normalized === '') {
+            return $defaultStatus;
+        }
+
+        $isolatedAliases = [
+            'diisolir',
+            'isolir',
+            'terisolir',
+            'nonaktif',
+            'non-aktif',
+            'non aktif',
+            'tidak aktif',
+            'inactive',
+            'disabled',
+            'disable',
+            'suspend',
+            'suspended',
+            'blokir',
+            'diblokir',
+            'off',
+            '0',
+        ];
+
+        if (in_array($normalized, $isolatedAliases, true)) {
+            return 'diisolir';
+        }
+
+        $activeAliases = [
+            'aktif',
+            'active',
+            'enabled',
+            'enable',
+            'on',
+            '1',
+        ];
+
+        if (in_array($normalized, $activeAliases, true)) {
+            return 'aktif';
+        }
+
+        return $defaultStatus;
     }
 }
