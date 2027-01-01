@@ -14,7 +14,7 @@ class GenerateDailyInvoices extends Command
 {
     protected $signature = 'billing:generate-daily';
 
-    protected $description = 'Generate invoices automatically for clients whose billing date matches today and send Meta WhatsApp reminders';
+    protected $description = 'Generate invoices automatically for active clients whose billing date matches today and send Fonnte WhatsApp reminders';
 
     public function handle(): int
     {

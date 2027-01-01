@@ -135,10 +135,8 @@ Route::middleware(['auth'])->group(function () {
 
     });
 
-// Callback Webhook Tripay & Meta WhatsApp Cloud API (Di luar grup auth)
+// Callback Webhook Tripay (Di luar grup auth)
 Route::post('/tripay/callback', [App\Http\Controllers\Client\PaymentController::class, 'callback']);
-Route::get('/whatsapp/webhook', [App\Http\Controllers\WhatsAppWebhookController::class, 'verify'])->name('whatsapp.webhook.verify');
-Route::post('/whatsapp/webhook', [App\Http\Controllers\WhatsAppWebhookController::class, 'handle'])->name('whatsapp.webhook.handle');
 
 // ==========================================
 // RUTE PEMBAYARAN PUBLIK (TANPA LOGIN)

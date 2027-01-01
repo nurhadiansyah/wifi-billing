@@ -27,45 +27,31 @@ class BroadcastController extends Controller
             'message' => 'required|string|max:4096',
         ]);
 
-        $customers = User::where('role', 'client')
+        $phones = User::where('role', 'client')
             ->where('status', 'aktif')
             ->where('router_nas', $request->nas)
-            ->get();
+            ->pluck('phone')
+            ->all();
 
-        if ($customers->isEmpty()) {
+        if (empty($phones)) {
             return redirect()->back()->with('error', 'Tidak ada pelanggan aktif di NAS tersebut.');
         }
 
-        $sentCount = 0;
-        $failedCount = 0;
-        $skippedNoPhone = 0;
-        $lastError = null;
-
-        foreach ($customers as $customer) {
-            if (empty($customer->phone)) {
-                $skippedNoPhone++;
-                continue;
-            }
-
-            $result = WhatsAppService::sendBroadcastMessage($customer->phone, $request->message);
-            if ($result['ok']) {
-                $sentCount++;
-            } else {
-                $failedCount++;
-                $lastError = $result['message'];
-            }
-        }
+        $summary = WhatsAppService::sendBatchBroadcast($phones, $request->message, '5-10');
+        $sentCount = $summary['sent'];
+        $failedCount = $summary['failed'];
+        $lastError = $summary['last_error'];
 
         if ($sentCount === 0 && $failedCount === 0) {
-            return redirect()->back()->with('error', 'Pelanggan aktif di NAS tersebut belum memiliki nomor WhatsApp terdaftar.');
+            return redirect()->back()->with('error', 'Pelanggan aktif di NAS tersebut belum memiliki nomor WhatsApp yang valid.');
         }
 
         if ($sentCount > 0 && $failedCount === 0) {
-            return redirect()->back()->with('success', "Pesan broadcast berhasil dikirim ke {$sentCount} pelanggan di NAS {$request->nas} via Meta WhatsApp Cloud API.");
+            return redirect()->back()->with('success', "Pesan broadcast berhasil dimasukkan ke antrean Fonnte untuk {$sentCount} pelanggan aktif di NAS {$request->nas} (jeda acak 5-10 detik antar pesan).");
         }
 
         if ($sentCount > 0) {
-            return redirect()->back()->with('success', "Broadcast terkirim ke {$sentCount} pelanggan di NAS {$request->nas}, namun {$failedCount} gagal ({$lastError}).");
+            return redirect()->back()->with('success', "Broadcast terkirim ke antrean Fonnte untuk {$sentCount} pelanggan di NAS {$request->nas}, namun {$failedCount} gagal ({$lastError}).");
         }
 
         return redirect()->back()->with('error', "Gagal mengirim broadcast ke NAS {$request->nas}. {$lastError}");

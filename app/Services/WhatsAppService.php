@@ -14,20 +14,10 @@ class WhatsAppService
     {
         $setting = Setting::first();
 
-        $token = trim((string) ($setting?->whatsapp_api_token ?: env('META_WA_ACCESS_TOKEN') ?: env('WA_API_TOKEN')));
-        $phoneNumberId = trim((string) ($setting?->whatsapp_phone_number_id ?: env('META_WA_PHONE_NUMBER_ID')));
-        $apiVersion = trim((string) ($setting?->whatsapp_api_version ?: env('META_WA_API_VERSION', 'v21.0'))) ?: 'v21.0';
-        $language = trim((string) ($setting?->whatsapp_template_language ?: 'id')) ?: 'id';
+        $token = trim((string) ($setting?->whatsapp_api_token ?: env('FONNTE_TOKEN') ?: env('WA_API_TOKEN')));
 
         return [
             'token' => $token,
-            'phone_number_id' => $phoneNumberId,
-            'api_version' => $apiVersion,
-            'language' => $language,
-            'template_invoice' => trim((string) ($setting?->whatsapp_template_invoice ?? '')),
-            'template_paid' => trim((string) ($setting?->whatsapp_template_paid ?? '')),
-            'template_broadcast' => trim((string) ($setting?->whatsapp_template_broadcast ?? '')),
-            'verify_token' => trim((string) ($setting?->whatsapp_webhook_verify_token ?: env('META_WA_VERIFY_TOKEN'))),
         ];
     }
 
@@ -51,63 +41,14 @@ class WhatsAppService
         return strlen($digits) >= 10 ? $digits : null;
     }
 
-    public static function sendText(string $target, string $message): array
+    public static function sendText(string $target, string $message, string $delay = '2'): array
     {
         $phone = self::normalizePhone($target);
         if (!$phone) {
             return ['ok' => false, 'message' => 'Nomor WhatsApp tujuan tidak valid.', 'message_id' => null];
         }
 
-        return self::dispatch([
-            'messaging_product' => 'whatsapp',
-            'recipient_type' => 'individual',
-            'to' => $phone,
-            'type' => 'text',
-            'text' => [
-                'preview_url' => false,
-                'body' => $message,
-            ],
-        ]);
-    }
-
-    public static function sendTemplate(string $target, string $templateName, array $bodyParams = [], ?string $languageCode = null): array
-    {
-        $phone = self::normalizePhone($target);
-        if (!$phone) {
-            return ['ok' => false, 'message' => 'Nomor WhatsApp tujuan tidak valid.', 'message_id' => null];
-        }
-
-        $config = self::getConfig();
-        $lang = $languageCode ?: $config['language'];
-
-        $template = [
-            'name' => $templateName,
-            'language' => ['code' => $lang],
-        ];
-
-        if (!empty($bodyParams)) {
-            $template['components'] = [
-                [
-                    'type' => 'body',
-                    'parameters' => array_map(static function ($value) {
-                        $clean = preg_replace('/[\r\n\t]+/', ' ', (string) $value);
-                        $clean = preg_replace('/ {2,}/', ' ', trim($clean));
-                        return [
-                            'type' => 'text',
-                            'text' => $clean !== '' ? $clean : '-',
-                        ];
-                    }, array_values($bodyParams)),
-                ],
-            ];
-        }
-
-        return self::dispatch([
-            'messaging_product' => 'whatsapp',
-            'recipient_type' => 'individual',
-            'to' => $phone,
-            'type' => 'template',
-            'template' => $template,
-        ]);
+        return self::dispatch($phone, $message, $delay);
     }
 
     /**
@@ -127,24 +68,13 @@ class WhatsAppService
             return ['ok' => false, 'message' => 'Pelanggan tidak memiliki nomor WhatsApp terdaftar.', 'message_id' => null];
         }
 
-        $config = self::getConfig();
         $amount = 'Rp ' . number_format($invoice->amount, 0, ',', '.');
         $dueDateObj = Carbon::parse($invoice->due_date);
         $dueDateStr = $dueDateObj->format('d/m/Y');
         $periodEndStr = $dueDateObj->copy()->addMonth()->format('d/m/Y');
         $packageName = $user->package ? $user->package->name : 'Paket Internet';
-
-        if ($config['template_invoice'] !== '') {
-            return self::sendTemplate($user->phone, $config['template_invoice'], [
-                $user->name,
-                $invoice->invoice_number,
-                $amount,
-                $dueDateStr,
-                $packageName,
-            ]);
-        }
-
         $payUrl = url('/pay/' . $invoice->invoice_number);
+
         $message = "Halo Bapak/Ibu {$user->name},\n\n"
             . "Tagihan internet DreamNet Indonesia Anda telah terbit dengan rincian berikut:\n\n"
             . "Nomor Invoice: {$invoice->invoice_number}\n"
@@ -155,7 +85,7 @@ class WhatsAppService
             . "Pembayaran online (Virtual Account & QRIS): {$payUrl}\n\n"
             . "DreamNet Indonesia tidak menerima pembayaran tunai melalui teknisi atau perantara. Pesan ini dikirim otomatis.";
 
-        return self::sendText($user->phone, $message);
+        return self::sendText($user->phone, $message, '2');
     }
 
     public static function sendPaymentSuccessMessage($invoice): array
@@ -171,22 +101,12 @@ class WhatsAppService
             return ['ok' => false, 'message' => 'Pelanggan tidak memiliki nomor WhatsApp terdaftar.', 'message_id' => null];
         }
 
-        $config = self::getConfig();
         $amount = 'Rp ' . number_format($invoice->amount, 0, ',', '.');
         $dueDateObj = Carbon::parse($invoice->due_date);
         $dueDateStr = $dueDateObj->format('d/m/Y');
         $periodEndStr = $dueDateObj->copy()->addMonth()->format('d/m/Y');
         $packageName = $user->package ? $user->package->name : 'Paket Internet';
         $paymentDate = Carbon::now()->format('d/m/Y H:i');
-
-        if ($config['template_paid'] !== '') {
-            return self::sendTemplate($user->phone, $config['template_paid'], [
-                $user->name,
-                $invoice->invoice_number,
-                $amount,
-                $paymentDate,
-            ]);
-        }
 
         $message = "Halo Bapak/Ibu {$user->name},\n\n"
             . "Terima kasih, pembayaran tagihan internet DreamNet Indonesia Anda telah diterima:\n\n"
@@ -198,85 +118,124 @@ class WhatsAppService
             . "Status: LUNAS\n\n"
             . "Terima kasih telah menggunakan layanan DreamNet Indonesia. Pesan ini dikirim otomatis.";
 
-        return self::sendText($user->phone, $message);
+        return self::sendText($user->phone, $message, '2');
     }
 
     public static function sendBroadcastMessage(string $target, string $message): array
     {
-        $config = self::getConfig();
-
-        if ($config['template_broadcast'] !== '') {
-            return self::sendTemplate($target, $config['template_broadcast'], [$message]);
-        }
-
-        return self::sendText($target, $message);
+        return self::sendText($target, $message, '5-10');
     }
 
-    public static function sendTestMessage(string $target, string $mode = 'hello_world', ?string $customMessage = null, ?string $customTemplate = null): array
+    /**
+     * Send one broadcast message to many recipients in chunks using Fonnte's native
+     * comma-separated target queue with randomized anti-ban delay.
+     */
+    public static function sendBatchBroadcast(array $rawPhones, string $message, string $delay = '5-10', int $chunkSize = 50): array
     {
-        if ($mode === 'hello_world') {
-            return self::sendTemplate($target, 'hello_world', [], 'en_US');
+        $validPhones = [];
+        $skipped = 0;
+
+        foreach ($rawPhones as $raw) {
+            $normalized = self::normalizePhone(is_string($raw) ? $raw : null);
+            if ($normalized === null) {
+                $skipped++;
+                continue;
+            }
+            $validPhones[$normalized] = true;
         }
 
-        if ($mode === 'template' && !empty($customTemplate)) {
-            $params = !empty($customMessage) ? [$customMessage] : [];
-            return self::sendTemplate($target, trim($customTemplate), $params);
+        $uniquePhones = array_keys($validPhones);
+        if (empty($uniquePhones)) {
+            return ['sent' => 0, 'failed' => 0, 'skipped' => $skipped, 'last_error' => null];
         }
 
-        $body = trim((string) $customMessage) ?: 'Pesan uji koneksi Meta WhatsApp Cloud API dari panel DreamNet Indonesia.';
-        return self::sendText($target, $body);
+        $sent = 0;
+        $failed = 0;
+        $lastError = null;
+
+        foreach (array_chunk($uniquePhones, max(1, $chunkSize)) as $chunk) {
+            $result = self::dispatch(implode(',', $chunk), $message, $delay);
+            if ($result['ok']) {
+                $sent += count($chunk);
+            } else {
+                $failed += count($chunk);
+                $lastError = $result['message'];
+            }
+        }
+
+        return [
+            'sent' => $sent,
+            'failed' => $failed,
+            'skipped' => $skipped,
+            'last_error' => $lastError,
+        ];
     }
 
-    private static function dispatch(array $payload): array
+    public static function sendTestMessage(string $target, ?string $customMessage = null): array
+    {
+        $body = trim((string) $customMessage) ?: 'Pesan uji koneksi WhatsApp Fonnte dari panel DreamNet Indonesia.';
+        return self::sendText($target, $body, '2');
+    }
+
+    private static function dispatch(string $targetList, string $message, string $delay = '2'): array
     {
         $config = self::getConfig();
 
-        if ($config['token'] === '' || $config['phone_number_id'] === '') {
-            $err = 'Phone Number ID atau Permanent Access Token Meta WhatsApp belum diisi di Pengaturan.';
-            Log::warning('Meta WhatsApp Cloud API skipped: ' . $err);
+        if ($config['token'] === '') {
+            $err = 'Token Device Fonnte belum diisi di menu Pengaturan.';
+            Log::warning('Fonnte WhatsApp skipped: ' . $err);
             return ['ok' => false, 'message' => $err, 'message_id' => null];
         }
 
-        $endpoint = "https://graph.facebook.com/{$config['api_version']}/{$config['phone_number_id']}/messages";
-
         try {
-            $response = Http::withToken($config['token'])
+            $response = Http::withHeaders([
+                'Authorization' => $config['token'],
+            ])
                 ->acceptJson()
                 ->timeout(20)
-                ->post($endpoint, $payload);
+                ->post('https://api.fonnte.com/send', [
+                    'target' => $targetList,
+                    'message' => $message,
+                    'countryCode' => '62',
+                    'delay' => $delay,
+                ]);
 
             $json = $response->json() ?? [];
+            $fonnteStatus = $json['status'] ?? false;
 
-            if ($response->successful()) {
-                $messageId = $json['messages'][0]['id'] ?? null;
-                Log::info('Meta WhatsApp Cloud API sent', [
-                    'to' => $payload['to'] ?? null,
-                    'type' => $payload['type'] ?? null,
+            if ($response->successful() && $fonnteStatus === true) {
+                $rawId = $json['id'] ?? null;
+                $messageId = is_array($rawId)
+                    ? (isset($rawId[0]) ? (string) $rawId[0] : null)
+                    : ($rawId !== null ? (string) $rawId : null);
+
+                Log::info('Fonnte WhatsApp sent', [
+                    'target_count' => substr_count($targetList, ',') + 1,
                     'message_id' => $messageId,
+                    'detail' => $json['detail'] ?? null,
                 ]);
+
                 return [
                     'ok' => true,
-                    'message' => 'Pesan berhasil dikirim via Meta WhatsApp Cloud API.',
+                    'message' => 'Pesan berhasil dikirim ke antrean Fonnte.',
                     'message_id' => $messageId,
                 ];
             }
 
-            $metaError = $json['error']['message'] ?? ('HTTP ' . $response->status());
-            $metaCode = $json['error']['code'] ?? null;
-            $errText = $metaCode ? "Meta API Error ({$metaCode}): {$metaError}" : "Meta API Error: {$metaError}";
+            $reason = $json['reason'] ?? $json['detail'] ?? ('HTTP ' . $response->status());
+            $errText = "Fonnte Error: {$reason}";
 
-            Log::error('Meta WhatsApp Cloud API failed', [
-                'to' => $payload['to'] ?? null,
+            Log::error('Fonnte WhatsApp failed', [
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
 
             return ['ok' => false, 'message' => $errText, 'message_id' => null];
         } catch (\Throwable $e) {
-            Log::error('Meta WhatsApp Cloud API exception: ' . $e->getMessage());
+            Log::error('Fonnte WhatsApp exception: ' . $e->getMessage());
             return [
                 'ok' => false,
-                'message' => 'Gagal terhubung ke server Meta Graph API: ' . $e->getMessage(),
+                'message' => 'Gagal terhubung ke server Fonnte: ' . $e->getMessage(),
                 'message_id' => null,
             ];
         }

@@ -42,10 +42,10 @@
                     </div>
 
                     <div class="alert alert-info mb-3" role="note">
-                        Pengiriman menggunakan <strong>Meta WhatsApp Cloud API</strong>. Untuk jangkauan broadcast proaktif ke semua pelanggan aktif di NAS, atur <strong>Template Broadcast Gangguan</strong> pada <a href="{{ route('admin.pengaturan.index') }}" class="fw-bold text-decoration-underline">Pengaturan WhatsApp</a>.
+                        Pengiriman menggunakan <strong>Fonnte</strong> dengan antrean otomatis berjeda acak 5-10 detik antar pelanggan. Pastikan Token Device dan status koneksi QR sudah aktif di <a href="{{ route('admin.pengaturan.index') }}" class="fw-bold text-decoration-underline">Pengaturan WhatsApp</a>.
                     </div>
 
-                    <button type="submit" class="btn btn-primary" onclick="return confirm('Kirim pesan broadcast ke seluruh pelanggan aktif di NAS tersebut via Meta WhatsApp Cloud API?')">
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('Kirim pesan broadcast ke seluruh pelanggan aktif di NAS tersebut via Fonnte?')">
                         <i class="bx bx-send me-1" aria-hidden="true"></i> Kirim Broadcast
                     </button>
                 </form>
