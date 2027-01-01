@@ -26,6 +26,7 @@ class GenerateDailyInvoices extends Command
         $targetDateString = $targetDate->format('Y-m-d');
 
         $clients = User::where('role', 'client')
+            ->where('status', 'aktif')
             ->whereNotNull('package_id')
             ->whereNotNull('tanggal_tagihan')
             ->whereDate('tanggal_tagihan', '<=', $targetDateString)

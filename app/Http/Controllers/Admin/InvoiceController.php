@@ -88,10 +88,14 @@ class InvoiceController extends Controller
             'due_date' => 'required|date',
         ]);
 
-        $clients = User::where('role', 'client')->whereNotNull('package_id')->with('package')->get();
+        $clients = User::where('role', 'client')
+            ->where('status', 'aktif')
+            ->whereNotNull('package_id')
+            ->with('package')
+            ->get();
 
         if ($clients->isEmpty()) {
-            return redirect()->route('admin.tagihan.index')->with('error', 'Tidak ada pelanggan yang memiliki paket WiFi. Pastikan pelanggan sudah diatur paketnya.');
+            return redirect()->route('admin.tagihan.index')->with('error', 'Tidak ada pelanggan aktif yang memiliki paket WiFi. Pastikan pelanggan berstatus aktif dan sudah diatur paketnya.');
         }
 
         $count = 0;
