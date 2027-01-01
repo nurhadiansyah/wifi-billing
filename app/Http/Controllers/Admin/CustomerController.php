@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Package;
-use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\CustomersImport;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Spatie\SimpleExcel\SimpleExcelReader;
 
 class CustomerController extends Controller
 {
@@ -144,123 +146,206 @@ class CustomerController extends Controller
     public function import(Request $request)
     {
         $request->validate([
-            'file_excel' => 'required|mimes:xlsx,xls,csv'
+            'file_excel' => 'required|file|mimes:xlsx,xls,csv,txt',
         ]);
 
+        @set_time_limit(120);
+
         $file = $request->file('file_excel');
-        
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, ['xlsx', 'xls', 'csv'], true)) {
+            return back()->withErrors(['file_excel' => 'Format file harus .xlsx, .xls, atau .csv.']);
+        }
+
         $berhasil = 0;
         $duplikat = 0;
         $namaDuplikat = [];
 
-        $type = $file->getClientOriginalExtension();
-        $rows = \Spatie\SimpleExcel\SimpleExcelReader::create($file->getRealPath(), $type)->getRows();
+        // Compute bcrypt hash ONCE instead of per-row (eliminates N * ~300ms CPU bottleneck)
+        $defaultPasswordHash = Hash::make('12345678');
+        $now = Carbon::now();
+        $today = Carbon::today();
 
-        $rows->each(function(array $row) use (&$berhasil, &$duplikat, &$namaDuplikat) {
-            // Bersihkan nama kolom jika ada whitespace
-            $row = array_combine(
-                array_map('trim', array_keys($row)),
-                array_values($row)
-            );
-
-            $router_user = $row['user'] ?? null;
-            $router_password = $row['password'] ?? null;
-            $router_profile = $row['profile'] ?? null;
-            $router_nas = $row['nas'] ?? null;
-            $tgl_aktivasi = $row['Tanggal Aktivasi'] ?? null;
-            $tgl_bayar = $row['Tanggal Pembayaran'] ?? null;
-            $name = $row['name'] ?? null;
-            $phone = $row['phone'] ?? null;
-            $address = $row['address'] ?? null;
-
-            // Jika baris kosong (tidak ada nama & user)
-            if (empty($name) && empty($router_user)) {
-                return;
+        // Preload existing keys in one query for O(1) duplicate checks in memory
+        $existingRouterUsers = [];
+        $existingNames = [];
+        $existingEmails = [];
+        foreach (DB::table('users')->select('router_user', 'name', 'email')->cursor() as $u) {
+            if (!empty($u->router_user)) {
+                $existingRouterUsers[strtolower(trim((string) $u->router_user))] = true;
             }
+            if (!empty($u->name)) {
+                $existingNames[strtolower(trim((string) $u->name))] = true;
+            }
+            if (!empty($u->email)) {
+                $existingEmails[strtolower(trim((string) $u->email))] = true;
+            }
+        }
 
-            // Generate email dummy karena wajib di tabel users
-            $cleanName = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($name));
-            $email = $router_user ? $router_user . '@client.com' : $cleanName . rand(100, 999) . '@client.com';
-            
-            // Format Tanggal Aktivasi
-            if ($tgl_aktivasi instanceof \DateTimeInterface) {
-                $tgl_aktivasi = $tgl_aktivasi->format('Y-m-d');
-            } elseif (is_string($tgl_aktivasi) && !empty(trim($tgl_aktivasi))) {
-                try {
-                    // Jika formatnya pakai slash (02/08/2026) -> ubah ke dash (02-08-2026) agar dikenali sebagai d-m-Y oleh PHP
-                    $tgl_aktivasi = \Carbon\Carbon::parse(str_replace('/', '-', $tgl_aktivasi))->format('Y-m-d');
-                } catch (\Exception $e) {
-                    $tgl_aktivasi = null; // Abaikan jika gagal parsing formatnya
+        $reader = SimpleExcelReader::create($file->getRealPath(), $ext);
+
+        // Auto-detect semicolon delimiter for CSV exported from Indonesian Excel
+        if ($ext === 'csv') {
+            $firstLine = '';
+            $fh = @fopen($file->getRealPath(), 'r');
+            if ($fh) {
+                $firstLine = (string) fgets($fh);
+                fclose($fh);
+            }
+            if (substr_count($firstLine, ';') > substr_count($firstLine, ',')) {
+                $reader->useDelimiter(';');
+            }
+        }
+
+        $batch = [];
+        $flushBatch = function () use (&$batch): void {
+            if (!empty($batch)) {
+                DB::table('users')->insert($batch);
+                $batch = [];
+            }
+        };
+
+        DB::transaction(function () use (
+            $reader,
+            $defaultPasswordHash,
+            $now,
+            $today,
+            &$existingRouterUsers,
+            &$existingNames,
+            &$existingEmails,
+            &$batch,
+            $flushBatch,
+            &$berhasil,
+            &$duplikat,
+            &$namaDuplikat
+        ) {
+            $reader->getRows()->each(function (array $rawRow) use (
+                $defaultPasswordHash,
+                $now,
+                $today,
+                &$existingRouterUsers,
+                &$existingNames,
+                &$existingEmails,
+                &$batch,
+                $flushBatch,
+                &$berhasil,
+                &$duplikat,
+                &$namaDuplikat
+            ) {
+                // Trim header names and strip UTF-8 BOM if present
+                $row = [];
+                foreach ($rawRow as $k => $v) {
+                    $cleanKey = trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $k));
+                    $row[$cleanKey] = is_string($v) ? trim($v) : $v;
                 }
-            } else {
-                $tgl_aktivasi = null;
-            }
 
-            // Format Tanggal Pembayaran (bisa jadi DateTime atau String/Float dari Excel)
-            $tagihan_val = null;
-            $today = \Carbon\Carbon::today();
-            if (is_numeric($tgl_bayar)) {
-                $day = (int)$tgl_bayar;
-                $safeDay = min($day, $today->daysInMonth);
-                $tagihan_val = $today->copy()->setDay($safeDay)->format('Y-m-d');
-            } elseif ($tgl_bayar instanceof \DateTimeInterface) {
-                $tagihan_val = $tgl_bayar->format('Y-m-d');
-            } elseif (is_string($tgl_bayar)) {
-                $tgl_bayar = trim($tgl_bayar);
-                if (is_numeric($tgl_bayar)) {
-                    $day = (int)$tgl_bayar;
-                    $safeDay = min($day, $today->daysInMonth);
-                    $tagihan_val = $today->copy()->setDay($safeDay)->format('Y-m-d');
-                } else {
+                $router_user = isset($row['user']) && $row['user'] !== '' ? (string) $row['user'] : null;
+                $router_password = isset($row['password']) && $row['password'] !== '' ? (string) $row['password'] : null;
+                $router_profile = isset($row['profile']) && $row['profile'] !== '' ? (string) $row['profile'] : null;
+                $router_nas = isset($row['nas']) && $row['nas'] !== '' ? (string) $row['nas'] : null;
+                $tgl_aktivasi = $row['Tanggal Aktivasi'] ?? null;
+                $tgl_bayar = $row['Tanggal Pembayaran'] ?? null;
+                $name = isset($row['name']) && $row['name'] !== '' ? (string) $row['name'] : null;
+                $phone = isset($row['phone']) && $row['phone'] !== '' ? (string) $row['phone'] : null;
+                $address = isset($row['address']) && $row['address'] !== '' ? (string) $row['address'] : null;
+
+                if (empty($name) && empty($router_user)) {
+                    return;
+                }
+
+                // O(1) duplicate check by router_user or name
+                $routerKey = $router_user !== null ? strtolower($router_user) : null;
+                $nameKey = $name !== null ? strtolower($name) : null;
+
+                if (($routerKey !== null && isset($existingRouterUsers[$routerKey]))
+                    || ($nameKey !== null && isset($existingNames[$nameKey]))) {
+                    $duplikat++;
+                    $namaDuplikat[] = $name ?: $router_user;
+                    return;
+                }
+
+                // Generate guaranteed-unique dummy email
+                $cleanName = preg_replace('/[^a-zA-Z0-9]/', '', strtolower((string) ($name ?: 'pelanggan'))) ?: 'pelanggan';
+                $baseLocal = $router_user !== null
+                    ? (preg_replace('/[^a-zA-Z0-9._-]/', '', strtolower($router_user)) ?: $cleanName)
+                    : $cleanName;
+                $email = $baseLocal . '@client.com';
+                $suffix = 1;
+                while (isset($existingEmails[strtolower($email)])) {
+                    $email = $baseLocal . $suffix . '@client.com';
+                    $suffix++;
+                }
+
+                // Parse Tanggal Aktivasi
+                if ($tgl_aktivasi instanceof \DateTimeInterface) {
+                    $tgl_aktivasi = $tgl_aktivasi->format('Y-m-d');
+                } elseif (is_string($tgl_aktivasi) && $tgl_aktivasi !== '') {
                     try {
-                        $parsedDate = \Carbon\Carbon::parse(str_replace('/', '-', $tgl_bayar));
-                        $tagihan_val = $parsedDate->format('Y-m-d');
-                    } catch (\Exception $e) {
+                        $tgl_aktivasi = Carbon::parse(str_replace('/', '-', $tgl_aktivasi))->format('Y-m-d');
+                    } catch (\Throwable $e) {
+                        $tgl_aktivasi = null;
+                    }
+                } else {
+                    $tgl_aktivasi = null;
+                }
+
+                // Parse Tanggal Pembayaran
+                $tagihan_val = null;
+                if (is_numeric($tgl_bayar)) {
+                    $day = max(1, min((int) $tgl_bayar, $today->daysInMonth));
+                    $tagihan_val = $today->copy()->setDay($day)->format('Y-m-d');
+                } elseif ($tgl_bayar instanceof \DateTimeInterface) {
+                    $tagihan_val = $tgl_bayar->format('Y-m-d');
+                } elseif (is_string($tgl_bayar) && $tgl_bayar !== '') {
+                    try {
+                        $tagihan_val = Carbon::parse(str_replace('/', '-', $tgl_bayar))->format('Y-m-d');
+                    } catch (\Throwable $e) {
                         $tagihan_val = null;
                     }
                 }
-            }
 
-            // Cek duplikat berdasarkan router_user atau name
-            $existingUser = null;
-            if ($router_user) {
-                $existingUser = User::where('router_user', $router_user)->first();
-            }
-            if (!$existingUser && $name) {
-                $existingUser = User::where('name', $name)->first();
-            }
-            
-            if ($existingUser) {
-                $duplikat++;
-                $namaDuplikat[] = $name ?: $router_user;
-                return;
-            }
+                if ($routerKey !== null) {
+                    $existingRouterUsers[$routerKey] = true;
+                }
+                if ($nameKey !== null) {
+                    $existingNames[$nameKey] = true;
+                }
+                $existingEmails[strtolower($email)] = true;
 
-            User::create([
-                'name' => $name ?: 'No Name',
-                'email' => $email,
-                'phone' => $phone,
-                'address' => $address,
-                'router_user' => $router_user,
-                'router_password' => $router_password,
-                'router_profile' => $router_profile,
-                'router_nas' => $router_nas,
-                'activation_date' => $tgl_aktivasi,
-                'tanggal_tagihan' => $tagihan_val,
-                'password' => bcrypt('12345678'), // Default password aplikasi
-                'role' => 'client',
-                'status' => 'aktif',
-            ]);
+                $batch[] = [
+                    'name' => $name ?: 'No Name',
+                    'email' => $email,
+                    'phone' => $phone,
+                    'address' => $address,
+                    'router_user' => $router_user,
+                    'router_password' => $router_password,
+                    'router_profile' => $router_profile,
+                    'router_nas' => $router_nas,
+                    'activation_date' => $tgl_aktivasi,
+                    'tanggal_tagihan' => $tagihan_val,
+                    'password' => $defaultPasswordHash,
+                    'role' => 'client',
+                    'status' => 'aktif',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
 
-            $berhasil++;
+                $berhasil++;
+
+                if (count($batch) >= 200) {
+                    $flushBatch();
+                }
+            });
+
+            $flushBatch();
         });
 
-        $pesan = "Import Selesai! {$berhasil} data berhasil ditambahkan.";
-        
+        $pesan = "Import selesai. {$berhasil} data berhasil ditambahkan.";
+
         if ($duplikat > 0) {
             $namaDouble = implode(', ', array_slice($namaDuplikat, 0, 5));
             $more = count($namaDuplikat) > 5 ? ' dan ' . (count($namaDuplikat) - 5) . ' lainnya' : '';
-            $pesan .= " Namun, ada {$duplikat} data yang dilewati karena duplikat: {$namaDouble}{$more}.";
+            $pesan .= " {$duplikat} data dilewati karena duplikat: {$namaDouble}{$more}.";
         }
 
         return back()->with('success', $pesan);
