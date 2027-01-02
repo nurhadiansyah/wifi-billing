@@ -55,7 +55,11 @@ class TripayConfigCacheTest extends TestCase
     {
         config()->set('services.tripay.private_key', 'secret-tripay-key');
 
-        $client = User::factory()->create(['role' => 'client', 'phone' => null]);
+        $client = User::factory()->create([
+            'role' => 'client',
+            'phone' => null,
+            'tanggal_tagihan' => '2027-01-09',
+        ]);
         $invoice = Invoice::create([
             'user_id' => $client->id,
             'invoice_number' => 'INV-CB-001',
@@ -88,5 +92,81 @@ class TripayConfigCacheTest extends TestCase
         )->assertOk()->assertJson(['success' => true]);
 
         $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame('2027-02-09', $client->fresh()->tanggal_tagihan);
+    }
+
+    public function test_mark_as_paid_advances_billing_cycle_without_double_advancing(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        // Case 1: Manual invoice where tanggal_tagihan is still in January
+        $client1 = User::factory()->create([
+            'role' => 'client',
+            'phone' => null,
+            'tanggal_tagihan' => '2027-01-07',
+        ]);
+        $inv1 = Invoice::create([
+            'user_id' => $client1->id,
+            'invoice_number' => 'INV-MAN-001',
+            'amount' => 150000,
+            'due_date' => '2027-01-07',
+            'status' => 'unpaid',
+        ]);
+
+        $this->actingAs($admin)
+            ->put('/admin/tagihan/' . $inv1->id . '/lunas')
+            ->assertRedirect(route('admin.tagihan.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('paid', $inv1->fresh()->status);
+        $this->assertSame('2027-02-07', $client1->fresh()->tanggal_tagihan);
+
+        // Case 2: Cron-generated invoice where tanggal_tagihan was ALREADY moved to February
+        $client2 = User::factory()->create([
+            'role' => 'client',
+            'phone' => null,
+            'tanggal_tagihan' => '2027-02-02',
+        ]);
+        $inv2 = Invoice::create([
+            'user_id' => $client2->id,
+            'invoice_number' => 'INV-CRON-002',
+            'amount' => 150000,
+            'due_date' => '2027-01-02',
+            'status' => 'unpaid',
+        ]);
+
+        $this->actingAs($admin)
+            ->put('/admin/tagihan/' . $inv2->id . '/lunas')
+            ->assertRedirect(route('admin.tagihan.index'));
+
+        $this->assertSame('paid', $inv2->fresh()->status);
+        $this->assertSame('2027-02-02', $client2->fresh()->tanggal_tagihan);
+    }
+
+    public function test_invoice_edit_to_paid_advances_billing_cycle(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $client = User::factory()->create([
+            'role' => 'client',
+            'tanggal_tagihan' => '2027-01-31',
+        ]);
+        $inv = Invoice::create([
+            'user_id' => $client->id,
+            'invoice_number' => 'INV-EDIT-003',
+            'amount' => 150000,
+            'due_date' => '2027-01-31',
+            'status' => 'unpaid',
+        ]);
+
+        $this->actingAs($admin)
+            ->put('/admin/tagihan/' . $inv->id, [
+                'amount' => 150000,
+                'due_date' => '2027-01-31',
+                'status' => 'paid',
+            ])
+            ->assertRedirect(route('admin.tagihan.index'));
+
+        $this->assertSame('paid', $inv->fresh()->status);
+        $this->assertSame('2027-02-28', $client->fresh()->tanggal_tagihan);
     }
 }

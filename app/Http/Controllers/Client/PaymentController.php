@@ -182,6 +182,8 @@ class PaymentController extends Controller
                         'status' => 'paid',
                         'payment_method' => $data->payment_method ?? 'Tripay Payment'
                     ]);
+
+                    $invoice->advanceUserBillingCycle();
                     
                     // Broadcast notifikasi WhatsApp
                     \App\Services\WhatsAppService::sendPaymentSuccessMessage($invoice);

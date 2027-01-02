@@ -71,13 +71,17 @@ class InvoiceController extends Controller
             'status' => 'required|in:unpaid,paid',
         ]);
 
-        $invoice = Invoice::findOrFail($id);
+        $invoice = Invoice::with('user')->findOrFail($id);
 
         $invoice->update([
             'amount' => $request->amount,
             'due_date' => $request->due_date,
             'status' => $request->status,
         ]);
+
+        if ($request->status === 'paid') {
+            $invoice->advanceUserBillingCycle();
+        }
 
         return redirect()->route('admin.tagihan.index')->with('success', 'Data tagihan berhasil diperbarui.');
     }
@@ -119,21 +123,24 @@ class InvoiceController extends Controller
     {
         $invoice = Invoice::with('user.package')->findOrFail($id);
 
+        if ($invoice->status === 'paid') {
+            return redirect()->route('admin.tagihan.index')->with('success', 'Tagihan tersebut sudah berstatus Lunas.');
+        }
+
         $invoice->update([
             'status' => 'paid',
             'payment_method' => 'Manual (Cash/Transfer Langsung)',
         ]);
 
-        $today = Carbon::today();
-        if ($invoice->user) {
-            $invoice->user->update([
-                'tanggal_tagihan' => $today->format('Y-m-d'),
-            ]);
-        }
+        $nextBillingDate = $invoice->advanceUserBillingCycle();
 
         WhatsAppService::sendPaymentSuccessMessage($invoice);
 
-        return redirect()->route('admin.tagihan.index')->with('success', 'Status tagihan Lunas, dan siklus tagihan pelanggan diperbarui ke tanggal ' . $today->day . ' setiap bulannya.');
+        $nextLabel = $nextBillingDate
+            ? ' Tanggal tagihan berikutnya: ' . Carbon::parse($nextBillingDate)->format('d/m/Y') . '.'
+            : '';
+
+        return redirect()->route('admin.tagihan.index')->with('success', 'Status tagihan Lunas.' . $nextLabel);
     }
 
     public function destroy($id)
