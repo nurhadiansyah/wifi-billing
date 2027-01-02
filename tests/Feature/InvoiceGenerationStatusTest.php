@@ -85,4 +85,39 @@ class InvoiceGenerationStatusTest extends TestCase
         $this->assertSame(1, Invoice::where('user_id', $activeClient->id)->count());
         $this->assertSame(0, Invoice::where('user_id', $isolatedClient->id)->count());
     }
+
+    public function test_scheduler_runs_billing_daily_in_process_without_subprocess(): void
+    {
+        $pkg = Package::create([
+            'name' => 'Paket-Promo-15Mbps',
+            'speed' => '15 Mbps',
+            'price' => 150000,
+        ]);
+
+        Setting::create([
+            'auto_reminder' => false,
+            'reminder_days_before' => 0,
+        ]);
+
+        $client = User::factory()->create([
+            'role' => 'client',
+            'status' => 'aktif',
+            'package_id' => $pkg->id,
+            'tanggal_tagihan' => Carbon::today()->format('Y-m-d'),
+        ]);
+
+        $schedule = app(\Illuminate\Console\Scheduling\Schedule::class);
+        $events = collect($schedule->events())->filter(
+            fn ($e) => $e instanceof \Illuminate\Console\Scheduling\CallbackEvent
+                && $e->description === 'billing:generate-daily'
+        );
+
+        $this->assertCount(1, $events);
+        $event = $events->first();
+        $this->assertSame('0 8 * * *', $event->expression);
+
+        $event->run(app());
+
+        $this->assertSame(1, Invoice::where('user_id', $client->id)->count());
+    }
 }
